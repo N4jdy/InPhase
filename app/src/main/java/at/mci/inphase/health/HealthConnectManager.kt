@@ -1,6 +1,7 @@
 package at.mci.inphase.health
 
 import android.content.Context
+import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
@@ -75,6 +76,14 @@ class HealthConnectManager(context: Context) {
     fun getGrantedPermissions(): CompletableFuture<Set<String>> = scope.future {
         client.permissionController.getGrantedPermissions()
     }
+
+    /** Disconnects InPhase from Health Connect: revokes all permissions granted to the app. */
+    fun revokeAllPermissions(): CompletableFuture<Unit> = scope.future {
+        client.permissionController.revokeAllPermissions()
+    }
+
+    /** Opens the Health Connect settings, where the athlete manages sources and permissions. */
+    fun settingsIntent(): Intent = Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
 
     /**
      * Reads resting heart rate, HRV and sleep of the last [days] days (including today) and

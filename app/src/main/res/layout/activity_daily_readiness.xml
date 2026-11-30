@@ -144,11 +144,11 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Segment 2: Objective data -->
+        <!-- Segment 2: Objective data, synced from wearables via Health Connect -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Objective vitals (optional)"
+            android:text="@string/checkin_vitals_title"
             android:textSize="20sp"
             android:textStyle="bold"
             android:layout_marginBottom="16dp"/>
@@ -166,7 +166,27 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
+                <!-- Sync status: where the values come from, or why they could not be synced -->
+                <TextView
+                    android:id="@+id/tvWearableStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:text="@string/checkin_vitals_loading"
+                    android:textColor="@color/text_light_gray"
+                    android:textSize="13sp"/>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnConnectWearable"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:text="@string/checkin_vitals_connect"
+                    android:visibility="gone"/>
+
                 <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilRestingHR"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="Resting heart rate (bpm)"
@@ -184,6 +204,7 @@
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilSleepHours"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="Sleep duration (hours, e.g. 7.5)"

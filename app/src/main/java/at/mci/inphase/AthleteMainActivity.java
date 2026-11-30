@@ -1,5 +1,6 @@
 package at.mci.inphase;
 
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -8,6 +9,12 @@ import android.widget.ImageView;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+
+import at.mci.inphase.health.WearableOnboardingActivity;
+import at.mci.inphase.health.WearablePrefs;
 
 public class AthleteMainActivity extends AppCompatActivity {
 
@@ -34,12 +41,21 @@ public class AthleteMainActivity extends AppCompatActivity {
 
         if (savedInstanceState == null) {
             selectTab(0, new AthleteTodayFragment());
+            showWearableOnboardingOnce();
         }
 
         tabAthleteToday.setOnClickListener(v -> selectTab(0, new AthleteTodayFragment()));
         tabAthleteCalendar.setOnClickListener(v -> selectTab(1, new AthleteCalendarFragment()));
         tabAthleteTrends.setOnClickListener(v -> selectTab(2, new AthleteTrendsFragment()));
         tabAthleteProfile.setOnClickListener(v -> selectTab(3, new AthleteProfileFragment()));
+    }
+
+    /** After the first login on this device: invite the athlete to connect a wearable. */
+    private void showWearableOnboardingOnce() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user != null && !WearablePrefs.isOnboardingDone(this, user.getUid())) {
+            startActivity(new Intent(this, WearableOnboardingActivity.class));
+        }
     }
 
     private void selectTab(int index, Fragment fragment) {
