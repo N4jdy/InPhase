@@ -2,9 +2,15 @@ package at.mci.inphase;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -13,17 +19,29 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Set;
 
+import at.mci.inphase.ui.ToggleStyle;
+import at.mci.inphase.health.DailyStatusSync;
 import at.mci.inphase.health.HealthConnectManager;
+import at.mci.inphase.health.PrivacySettings;
 import at.mci.inphase.health.WearableDay;
 import at.mci.inphase.health.WearableSources;
+import at.mci.inphase.health.status.Domain;
+import at.mci.inphase.health.status.SharingLevel;
 
 /**
  * Athlete settings. Wearable section: connect or disconnect Health Connect, see last night's
- * values and where they come from. Debug builds also link to the Health Connect test tools.
+ * values and where they come from. Privacy section: per domain, how much the coach sees.
+ * Debug builds also link to the Health Connect test tools.
  */
 public class SettingsActivity extends AppCompatActivity {
 
@@ -36,6 +54,10 @@ public class SettingsActivity extends AppCompatActivity {
     private TextView tvConnection, tvRhr, tvHrv, tvSleep, tvNote;
     private View layoutLastNight;
     private Button btnConnect, btnManage, btnDisconnect;
+
+    private LinearLayout layoutPrivacyDomains;
+    private ProgressBar pbPrivacy;
+    private final Map<Domain, SharingLevel> sharing = new EnumMap<>(Domain.class);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,7 +86,124 @@ public class SettingsActivity extends AppCompatActivity {
         btnManage.setOnClickListener(v -> openHealthConnect());
         btnDisconnect.setOnClickListener(v -> confirmDisconnect());
 
+        layoutPrivacyDomains = findViewById(R.id.layoutPrivacyDomains);
+        pbPrivacy = findViewById(R.id.pbPrivacy);
+        loadPrivacy();
+
         setupDevTools();
+    }
+
+    // ---------------------------------------------------------------- Privacy
+
+    private void loadPrivacy() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) return;
+        Handler main = new Handler(Looper.getMainLooper());
+        // load() falls back to the defaults if the document is missing or unreadable
+        PrivacySettings.load(user.getUid()).thenAccept(loaded -> main.post(() -> {
+            if (isFinishing()) return;
+            sharing.clear();
+            sharing.putAll(loaded);
+            pbPrivacy.setVisibility(View.GONE);
+            buildPrivacyRows();
+        }));
+    }
+
+    private void buildPrivacyRows() {
+        layoutPrivacyDomains.removeAllViews();
+        int dp = Math.round(getResources().getDisplayMetrics().density);
+        for (Domain domain : Domain.values()) {
+            TextView title = new TextView(this);
+            title.setText(domain.label);
+            title.setTextSize(15);
+            title.setTypeface(title.getTypeface(), Typeface.BOLD);
+            title.setTextColor(getColor(R.color.text_dark));
+            title.setPadding(0, 18 * dp, 0, 0);
+            layoutPrivacyDomains.addView(title);
+
+            TextView desc = new TextView(this);
+            desc.setText(privacyDescription(domain));
+            desc.setTextSize(12);
+            desc.setTextColor(getColor(R.color.text_light_gray));
+            desc.setPadding(0, 2 * dp, 0, 8 * dp);
+            layoutPrivacyDomains.addView(desc);
+
+            MaterialButtonToggleGroup group = new MaterialButtonToggleGroup(this);
+            group.setSingleSelection(true);
+            group.setSelectionRequired(true);
+            for (SharingLevel level : SharingLevel.values()) {
+                MaterialButton button = new MaterialButton(this, null,
+                        com.google.android.material.R.attr.materialButtonOutlinedStyle);
+                button.setId(View.generateViewId());
+                ToggleStyle.apply(button);
+                button.setTag(level);
+                button.setText(optionLabel(level));
+                button.setTextSize(12);
+                button.setMinWidth(0);
+                button.setMinimumWidth(0);
+                button.setPadding(4 * dp, 0, 4 * dp, 0);
+                group.addView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                if (level == sharing.get(domain)) group.check(button.getId());
+            }
+            layoutPrivacyDomains.addView(group, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            TextView explain = new TextView(this);
+            explain.setTextSize(12);
+            explain.setTextColor(getColor(R.color.forest_green));
+            explain.setPadding(0, 4 * dp, 0, 0);
+            explain.setText(optionExplanation(sharing.get(domain)));
+            layoutPrivacyDomains.addView(explain);
+
+            group.addOnButtonCheckedListener((g, checkedId, isChecked) -> {
+                if (!isChecked) return;
+                SharingLevel level = (SharingLevel) g.findViewById(checkedId).getTag();
+                if (level == sharing.get(domain)) return;
+                explain.setText(optionExplanation(level));
+                sharing.put(domain, level);
+                savePrivacy();
+            });
+        }
+    }
+
+    private void savePrivacy() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) return;
+        Handler main = new Handler(Looper.getMainLooper());
+        PrivacySettings.save(user.getUid(), new EnumMap<>(sharing)).whenComplete((done, error) -> main.post(() -> {
+            if (error != null) {
+                Toast.makeText(this, R.string.privacy_save_failed, Toast.LENGTH_LONG).show();
+                return;
+            }
+            // Rewrite today's coach view with the new filter
+            DailyStatusSync.refreshToday(getApplicationContext());
+            Toast.makeText(this, R.string.privacy_saved, Toast.LENGTH_SHORT).show();
+        }));
+    }
+
+    private static int privacyDescription(Domain domain) {
+        switch (domain) {
+            case SUBJECTIVE: return R.string.privacy_desc_subjective;
+            case VITAL: return R.string.privacy_desc_vital;
+            default: return R.string.privacy_desc_load;
+        }
+    }
+
+    private static int optionLabel(SharingLevel level) {
+        switch (level) {
+            case SHARED: return R.string.privacy_option_shared;
+            case WARNING_ONLY: return R.string.privacy_option_warning;
+            default: return R.string.privacy_option_private;
+        }
+    }
+
+    private static int optionExplanation(SharingLevel level) {
+        if (level == null) level = SharingLevel.PRIVATE;
+        switch (level) {
+            case SHARED: return R.string.privacy_explain_shared;
+            case WARNING_ONLY: return R.string.privacy_explain_warning;
+            default: return R.string.privacy_explain_private;
+        }
     }
 
     @Override

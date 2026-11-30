@@ -38,17 +38,7 @@ public class WelcomeActivity extends AppCompatActivity {
         FirebaseFirestore.getInstance().collection("users").document(userId).get()
                 .addOnSuccessListener(doc -> {
                     if (isDestroyed() || isFinishing()) return;
-                    if (doc.exists()) {
-                        String role = doc.getString("role");
-                        Intent intent;
-                        if ("Coach".equals(role)) {
-                            intent = new Intent(WelcomeActivity.this, CoachMainActivity.class);
-                        } else {
-                            intent = new Intent(WelcomeActivity.this, AthleteMainActivity.class);
-                        }
-                        startActivity(intent);
-                        finish();
-                    } else {
+                    if (!doc.exists() || !RoleRouter.openMainScreen(this, doc.getString("role"))) {
                         setupWelcomeView();
                     }
                 })

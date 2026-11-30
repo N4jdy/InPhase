@@ -1,14 +1,7 @@
 <resources>
     <string name="app_name">InPhase</string>
     <string name="training_title_format">Training: %1$s</string>
-    <string name="details_format">Details: %1$s</string>
-    <string name="score_format">%1$d%%</string>
     <string name="rate_session_title">Rate session: %1$s</string>
-    <string name="avg_score_format">Average score (history): %1$d%%</string>
-    <string name="no_entries_yet">No entries yet.</string>
-    <string name="stat_green_format">Green: %1$d</string>
-    <string name="stat_yellow_format">Yellow: %1$d</string>
-    <string name="stat_red_format">Red: %1$d</string>
     <string name="workload_rpe_format">RPE: %1$d</string>
     <string name="workload_total_format">Duration: %1$d min | WL: %2$d</string>
 
@@ -34,27 +27,14 @@
     <string name="prognosis_red_sub">High fatigue. Today is about regeneration.</string>
     <string name="your_plan_header">Your plan for today</string>
     <string name="checkin_pending_sub">Check-in pending • Tap to fill in</string>
-    <string name="checkin_done_sub">Done ✓ • Score: %1$d%%</string>
     <string name="rate_pending_sub">Rating pending • Tap to rate</string>
     <string name="rate_done_sub">Rated ✓ • RPE %1$d</string>
     <string name="no_trainings_scheduled">No sessions scheduled for this day.</string>
 
     <!-- Trends Screen -->
-    <string name="trends_title">Trends &amp; Analysis</string>
-    <string name="trends_subtitle">Recovery &amp; load over time</string>
-    <string name="kpi_avg_readiness">Avg. readiness</string>
-    <string name="kpi_trainings_count">Sessions</string>
-    <string name="kpi_avg_rpe">Avg. RPE</string>
-    <string name="kpi_checkin_rate">Check-ins</string>
-    <string name="weekly_chart_title">Weekly activity &amp; recovery</string>
-    <string name="weekly_chart_sub">Recovery over the last 7 days</string>
-    <string name="insight_title">Status: in the green zone ✓</string>
-    <string name="insight_sub">Your recovery is stable. A good basis for high loads!</string>
-    <string name="history_title">Recent entries</string>
     <!-- Calendar Screen -->
     <string name="calendar_title">Calendar</string>
     <string name="calendar_subtitle">All sessions at a glance</string>
-    <string name="calendar_coach_title">Training planning</string>
     <string name="calendar_coach_subtitle">Plan &amp; overview of all sessions</string>
     <string name="calendar_selected_date_format">Scheduled sessions (%1$s)</string>
     <string name="calendar_no_sessions">No sessions scheduled on this day.</string>
@@ -87,25 +67,17 @@
     <string name="coach_dashboard_subtitle">Your team\'s daily readiness &amp; status</string>
     <string name="coach_card_header">TEAM READINESS TODAY</string>
     <string name="coach_athletes_section">TODAY\'S ATHLETE STATUS</string>
-    <string name="stat_label_green">Ready</string>
-    <string name="stat_label_yellow">Limited</string>
-    <string name="stat_label_red">Rest</string>
     <string name="status_filter_header">FILTER BY STATUS</string>
     <string name="status_filter_all">Show all</string>
     <string name="filter_chip_all">All</string>
     <string name="remind_button">Remind</string>
-    <string name="warning_high_fatigue">⚠️ High load yesterday</string>
     <!-- Athlete Detail Screen -->
     <string name="athlete_detail_title">Athlete analysis</string>
-    <string name="athlete_detail_sub">Athlete • InPhase Team</string>
-    <string name="athlete_detail_weekly_chart">Weekly trend (7-day readiness)</string>
-    <string name="athlete_detail_history_readiness">Recovery history (check-ins)</string>
     <string name="athlete_detail_history_workloads">Loads &amp; RPE (sessions)</string>
     <!-- Status Strings -->
     <string name="status_recovered">Well recovered</string>
     <string name="status_moderate">Partly recovered</string>
     <string name="status_low">Low recovery</string>
-    <string name="status_checkin_done">Check-in done</string>
     <string name="status_checkin_pending">No check-in today yet</string>
-    <string name="status_unknown">Status unknown</string>
+    <string name="error_unknown_role">Your account has no valid role. Please contact your coach.</string>
 </resources>

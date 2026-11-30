@@ -1,44 +1,56 @@
 package at.mci.inphase;
 
+import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.Log;
+import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 
-import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import at.mci.inphase.model.DailyReadiness;
+import at.mci.inphase.health.DailyStatus;
+import at.mci.inphase.health.status.Domain;
+import at.mci.inphase.health.status.StatusLevel;
 import at.mci.inphase.model.Workload;
 import at.mci.inphase.model.WorkloadItem;
 
+/**
+ * Coach view of one athlete: today's shared status, the overall status of the last 14 days and
+ * the rated sessions (RPE). Reads only dailyStatus and workloads, both filtered by the coach's
+ * team so the security rules can verify access. Check-ins (readiness) stay private.
+ */
 public class AthleteDetailActivity extends AppCompatActivity {
 
-    private TextView tvDetailInitials, tvAthleteDetailName, tvDetailSub;
-    private TextView tvDetailKpiReadiness, tvDetailKpiCheckins, tvDetailKpiRpe;
+    private static final String TAG = "AthleteDetail";
+    private static final int HISTORY_DAYS = 14;
 
-    // Bar chart views
-    private final TextView[] tvBarScores = new TextView[7];
-    private final View[] barFills = new View[7];
-
-    private TrendAdapter trendAdapter;
-    private final List<DailyReadiness> readinessList = new ArrayList<>();
+    private TextView tvDetailStatusPill, tvDetailStatusText, tvDetailDomains, tvDetailReasons;
+    private TextView tvDetailKpiCheckins, tvDetailKpiRpe, tvDetailKpiLoad, tvDetailNoSessions;
+    private LinearLayout layoutStatusHistory;
 
     private WorkloadAdapter workloadAdapter;
     private final List<WorkloadItem> workloadList = new ArrayList<>();
@@ -59,171 +71,177 @@ public class AthleteDetailActivity extends AppCompatActivity {
         MaterialToolbar toolbar = findViewById(R.id.topAppBar);
         toolbar.setNavigationOnClickListener(v -> finish());
 
-        tvDetailInitials = findViewById(R.id.tvDetailInitials);
-        tvAthleteDetailName = findViewById(R.id.tvAthleteDetailName);
-        tvDetailSub = findViewById(R.id.tvDetailSub);
-
-        tvDetailKpiReadiness = findViewById(R.id.tvDetailKpiReadiness);
+        TextView tvDetailInitials = findViewById(R.id.tvDetailInitials);
+        TextView tvAthleteDetailName = findViewById(R.id.tvAthleteDetailName);
+        TextView tvDetailSub = findViewById(R.id.tvDetailSub);
+        tvDetailStatusPill = findViewById(R.id.tvDetailStatusPill);
+        tvDetailStatusText = findViewById(R.id.tvDetailStatusText);
+        tvDetailDomains = findViewById(R.id.tvDetailDomains);
+        tvDetailReasons = findViewById(R.id.tvDetailReasons);
         tvDetailKpiCheckins = findViewById(R.id.tvDetailKpiCheckins);
         tvDetailKpiRpe = findViewById(R.id.tvDetailKpiRpe);
-
-        initBarChartViews();
+        tvDetailKpiLoad = findViewById(R.id.tvDetailKpiLoad);
+        tvDetailNoSessions = findViewById(R.id.tvDetailNoSessions);
+        layoutStatusHistory = findViewById(R.id.layoutStatusHistory);
 
         if (athleteName != null && !athleteName.isEmpty()) {
             tvAthleteDetailName.setText(athleteName);
-            tvDetailInitials.setText(getInitials(athleteName));
-            tvDetailSub.setText("Athlete • InPhase Team");
+            tvDetailInitials.setText(AthleteAdapter.getInitials(athleteName));
         }
-
-        RecyclerView rvAthleteReadiness = findViewById(R.id.rvAthleteReadiness);
-        rvAthleteReadiness.setLayoutManager(new LinearLayoutManager(this));
-        trendAdapter = new TrendAdapter(readinessList);
-        rvAthleteReadiness.setAdapter(trendAdapter);
+        tvDetailSub.setText(R.string.role_athlete_label);
 
         RecyclerView rvAthleteWorkloads = findViewById(R.id.rvAthleteWorkloads);
         rvAthleteWorkloads.setLayoutManager(new LinearLayoutManager(this));
         workloadAdapter = new WorkloadAdapter(workloadList);
         rvAthleteWorkloads.setAdapter(workloadAdapter);
 
+        renderToday(null);
+        renderHistory(new HashMap<>());
         loadAthleteData();
     }
 
-    private void initBarChartViews() {
-        tvBarScores[0] = findViewById(R.id.tvDetailBarScore1);
-        tvBarScores[1] = findViewById(R.id.tvDetailBarScore2);
-        tvBarScores[2] = findViewById(R.id.tvDetailBarScore3);
-        tvBarScores[3] = findViewById(R.id.tvDetailBarScore4);
-        tvBarScores[4] = findViewById(R.id.tvDetailBarScore5);
-        tvBarScores[5] = findViewById(R.id.tvDetailBarScore6);
-        tvBarScores[6] = findViewById(R.id.tvDetailBarScore7);
-
-        barFills[0] = findViewById(R.id.detailBarFill1);
-        barFills[1] = findViewById(R.id.detailBarFill2);
-        barFills[2] = findViewById(R.id.detailBarFill3);
-        barFills[3] = findViewById(R.id.detailBarFill4);
-        barFills[4] = findViewById(R.id.detailBarFill5);
-        barFills[5] = findViewById(R.id.detailBarFill6);
-        barFills[6] = findViewById(R.id.detailBarFill7);
-    }
-
-    private String getInitials(String name) {
-        if (name == null || name.trim().isEmpty()) return "?";
-        String[] parts = name.trim().split("\\s+");
-        StringBuilder initials = new StringBuilder();
-        if (parts.length > 0 && !parts[0].isEmpty()) {
-            initials.append(parts[0].substring(0, 1).toUpperCase(Locale.getDefault()));
-        }
-        if (parts.length > 1 && !parts[1].isEmpty()) {
-            initials.append(parts[1].substring(0, 1).toUpperCase(Locale.getDefault()));
-        }
-        return initials.toString();
-    }
-
     private void loadAthleteData() {
-        if (athleteId == null) return;
+        FirebaseUser coach = FirebaseAuth.getInstance().getCurrentUser();
+        if (athleteId == null || coach == null) return;
 
-        // 1. Load readiness
-        db.collection("readiness").whereEqualTo("userID", athleteId)
-          .get()
-          .addOnSuccessListener(queryDocumentSnapshots -> {
-              readinessList.clear();
-              Map<String, DailyReadiness> dateMap = new HashMap<>();
-
-              for (DocumentSnapshot doc : queryDocumentSnapshots) {
-                  DailyReadiness r = doc.toObject(DailyReadiness.class);
-                  if (r != null) {
-                      readinessList.add(r);
-                      if (r.getDate() != null) {
-                          dateMap.put(r.getDate(), r);
-                      }
-                  }
-              }
-
-              readinessList.sort((a, b) -> {
-                  if (a.getDate() == null || b.getDate() == null) return 0;
-                  return b.getDate().compareTo(a.getDate());
-              });
-
-              trendAdapter.notifyDataSetChanged();
-              updateReadinessKpisAndChart(dateMap);
-          })
-          .addOnFailureListener(e -> Toast.makeText(this, "Readiness error: " + e.getMessage(), Toast.LENGTH_SHORT).show());
-
-        // 2. Load workloads
-        db.collection("workloads").whereEqualTo("userID", athleteId)
-          .get()
-          .addOnSuccessListener(queryDocumentSnapshots -> {
-              workloadList.clear();
-              for (DocumentSnapshot doc : queryDocumentSnapshots) {
-                  Workload w = doc.toObject(Workload.class);
-                  if (w != null) {
-                      workloadList.add(new WorkloadItem(athleteName, w));
-                  }
-              }
-              workloadAdapter.notifyDataSetChanged();
-
-              if (!workloadList.isEmpty()) {
-                  double totalRpe = queryDocumentSnapshots.getDocuments().stream()
-                          .map(doc -> doc.toObject(Workload.class))
-                          .mapToDouble(w -> w != null ? w.getRpeScore() : 0.0)
-                          .sum();
-                  double avgRpe = totalRpe / workloadList.size();
-                  tvDetailKpiRpe.setText(String.format(Locale.getDefault(), "%.1f", avgRpe));
-              } else {
-                  tvDetailKpiRpe.setText("--");
-              }
-          })
-          .addOnFailureListener(e -> Toast.makeText(this, "Workload error: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+        db.collection("users").document(coach.getUid()).get().addOnSuccessListener(coachDoc -> {
+            String teamId = coachDoc.getString("teamID");
+            if (teamId == null) return;
+            loadStatus(teamId);
+            loadWorkloads(teamId);
+        });
     }
 
-    private void updateReadinessKpisAndChart(Map<String, DailyReadiness> dateMap) {
-        tvDetailKpiCheckins.setText(String.format(Locale.getDefault(), "%d", readinessList.size()));
+    private void loadStatus(String teamId) {
+        db.collection("dailyStatus")
+                .whereEqualTo("teamID", teamId)
+                .whereEqualTo("userID", athleteId)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (isFinishing()) return;
+                    Map<String, DailyStatus> byDate = new HashMap<>();
+                    for (DocumentSnapshot doc : snapshot) {
+                        DailyStatus status = doc.toObject(DailyStatus.class);
+                        if (status != null && status.getDate() != null) byDate.put(status.getDate(), status);
+                    }
+                    renderToday(byDate.get(LocalDate.now().toString()));
+                    renderHistory(byDate);
+                })
+                .addOnFailureListener(e -> Log.w(TAG, "Could not load daily status", e));
+    }
 
-        if (!readinessList.isEmpty()) {
-            long totalScore = readinessList.stream().mapToLong(DailyReadiness::getReadinessScore).sum();
-            long avg = totalScore / readinessList.size();
-            tvDetailKpiReadiness.setText(String.format(Locale.getDefault(), "%d%%", avg));
-        } else {
-            tvDetailKpiReadiness.setText("--");
+    private void loadWorkloads(String teamId) {
+        db.collection("workloads")
+                .whereEqualTo("teamID", teamId)
+                .whereEqualTo("userID", athleteId)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (isFinishing()) return;
+                    List<Workload> workloads = new ArrayList<>();
+                    for (DocumentSnapshot doc : snapshot) {
+                        Workload w = doc.toObject(Workload.class);
+                        if (w != null) workloads.add(w);
+                    }
+                    workloads.sort((a, b) -> Long.compare(b.getSessionDate(), a.getSessionDate()));
+
+                    workloadList.clear();
+                    for (Workload w : workloads) workloadList.add(new WorkloadItem(athleteName, w));
+                    workloadAdapter.notifyDataSetChanged();
+                    tvDetailNoSessions.setVisibility(workloads.isEmpty() ? View.VISIBLE : View.GONE);
+                    renderWorkloadKpis(workloads);
+                })
+                .addOnFailureListener(e -> Log.w(TAG, "Could not load workloads", e));
+    }
+
+    // ---------------------------------------------------------------- Rendering
+
+    private void renderToday(@Nullable DailyStatus status) {
+        StatusLevel level = status == null ? StatusLevel.GREY : AthleteAdapter.levelOf(status.getOverall());
+        tvDetailStatusPill.setText(AthleteAdapter.pillText(level));
+        tvDetailStatusPill.setBackgroundTintList(ColorStateList.valueOf(getColor(AthleteAdapter.statusBackground(level))));
+
+        if (status == null) {
+            tvDetailStatusText.setText(R.string.status_checkin_pending);
+            tvDetailDomains.setText(R.string.detail_no_status);
+            tvDetailReasons.setVisibility(View.GONE);
+            return;
         }
+        tvDetailStatusText.setText(level == StatusLevel.GREY
+                ? R.string.coach_status_baseline : AthleteAdapter.statusText(level));
+        tvDetailDomains.setText(AthleteAdapter.domainSummary(this, status));
 
-        // Bind the 7-day bar chart (Monday to Sunday of the current week)
-        Calendar cal = Calendar.getInstance();
-        cal.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY);
+        List<String> lines = new ArrayList<>();
+        if (status.getReasons() != null) {
+            for (String reason : status.getReasons()) lines.add("• " + reason);
+        }
+        boolean anyShared = status.getDomains() != null && !status.getDomains().isEmpty();
+        tvDetailReasons.setVisibility(anyShared ? View.VISIBLE : View.GONE);
+        if (!lines.isEmpty()) {
+            tvDetailReasons.setText(TextUtils.join("\n", lines));
+        } else if (anyShared) {
+            // Either nothing unusual, or the shared domains are colour-only
+            tvDetailReasons.setText(level == StatusLevel.GREEN
+                    ? R.string.detail_reasons_none : R.string.detail_warning_only);
+        }
+    }
 
-        SimpleDateFormat dateKeySdf = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
-        float maxBarHeightPx = 90 * getResources().getDisplayMetrics().density;
+    /** One dot per day, oldest left; a dot with a ring means no check-in that day. */
+    private void renderHistory(Map<String, DailyStatus> byDate) {
+        layoutStatusHistory.removeAllViews();
+        float density = getResources().getDisplayMetrics().density;
+        LocalDate today = LocalDate.now();
+        int checkins = 0;
 
-        for (int dayIdx = 0; dayIdx < 7; dayIdx++) {
-            Date dayDate = cal.getTime();
-            String dateKey = dateKeySdf.format(dayDate);
+        for (int i = HISTORY_DAYS - 1; i >= 0; i--) {
+            LocalDate date = today.minusDays(i);
+            DailyStatus status = byDate.get(date.toString());
+            StatusLevel level = status == null ? StatusLevel.GREY : AthleteAdapter.levelOf(status.getOverall());
+            boolean checkedIn = status != null && (status.getFlags() == null
+                    || !status.getFlags().contains(at.mci.inphase.health.status.StatusCalculator.FLAG_NO_CHECKIN));
+            if (checkedIn) checkins++;
 
-            DailyReadiness readiness = dateMap.get(dateKey);
-            if (readiness != null) {
-                int score = readiness.getReadinessScore();
-                tvBarScores[dayIdx].setText(String.format(Locale.getDefault(), "%d%%", score));
+            LinearLayout column = new LinearLayout(this);
+            column.setOrientation(LinearLayout.VERTICAL);
+            column.setGravity(Gravity.CENTER_HORIZONTAL);
 
-                int heightPx = Math.max(10, (int) (maxBarHeightPx * (score / 100.0f)));
-                ViewGroup.LayoutParams params = barFills[dayIdx].getLayoutParams();
-                params.height = heightPx;
-                barFills[dayIdx].setLayoutParams(params);
+            View dot = new View(this);
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(status == null ? Color.TRANSPARENT : AthleteTodayFragment.statusColor(this, level));
+            circle.setStroke(Math.round(1.5f * density), AthleteTodayFragment.statusColor(this, level));
+            dot.setBackground(circle);
+            int size = Math.round(14 * density);
+            column.addView(dot, new LinearLayout.LayoutParams(size, size));
 
-                if (score >= 75) {
-                    barFills[dayIdx].getBackground().setTint(Color.parseColor("#2D6A4F"));
-                } else if (score >= 50) {
-                    barFills[dayIdx].getBackground().setTint(Color.parseColor("#52B788"));
-                } else {
-                    barFills[dayIdx].getBackground().setTint(Color.parseColor("#74C69D"));
-                }
-            } else {
-                tvBarScores[dayIdx].setText("--");
-                ViewGroup.LayoutParams params = barFills[dayIdx].getLayoutParams();
-                params.height = (int) (10 * getResources().getDisplayMetrics().density);
-                barFills[dayIdx].setLayoutParams(params);
-                barFills[dayIdx].getBackground().setTint(Color.parseColor("#EAF0EA"));
+            TextView day = new TextView(this);
+            day.setText(date.getDayOfWeek().getDisplayName(TextStyle.NARROW, Locale.ENGLISH));
+            day.setTextSize(10);
+            day.setTextColor(getColor(date.equals(today) ? R.color.forest_green : R.color.text_light_gray));
+            day.setGravity(Gravity.CENTER);
+            column.addView(day);
+
+            column.setContentDescription(date + ": " + (status == null ? "no status" : level.key));
+            layoutStatusHistory.addView(column, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        tvDetailKpiCheckins.setText(String.format(Locale.ENGLISH, "%d/%d", checkins, HISTORY_DAYS));
+    }
+
+    private void renderWorkloadKpis(List<Workload> workloads) {
+        LocalDate today = LocalDate.now();
+        double rpeSum = 0;
+        int rpeCount = 0;
+        long load7 = 0;
+        for (Workload w : workloads) {
+            if (w.getSessionDate() <= 0) continue;
+            LocalDate day = Instant.ofEpochMilli(w.getSessionDate()).atZone(ZoneId.systemDefault()).toLocalDate();
+            if (!day.isBefore(today.minusDays(27))) {
+                rpeSum += w.getRpeScore();
+                rpeCount++;
             }
-
-            cal.add(Calendar.DAY_OF_MONTH, 1);
+            if (!day.isBefore(today.minusDays(6))) load7 += w.getWorkload();
         }
+        tvDetailKpiRpe.setText(rpeCount == 0 ? getString(R.string.settings_value_missing)
+                : String.format(Locale.ENGLISH, "%.1f", rpeSum / rpeCount));
+        tvDetailKpiLoad.setText(String.format(Locale.ENGLISH, "%d", load7));
     }
 }

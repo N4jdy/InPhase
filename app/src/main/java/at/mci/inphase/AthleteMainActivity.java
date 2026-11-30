@@ -1,5 +1,6 @@
 package at.mci.inphase;
 
+import android.Manifest;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -7,6 +8,8 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 
@@ -15,11 +18,16 @@ import com.google.firebase.auth.FirebaseUser;
 
 import at.mci.inphase.health.WearableOnboardingActivity;
 import at.mci.inphase.health.WearablePrefs;
+import at.mci.inphase.model.User;
+import at.mci.inphase.reminders.Reminders;
 
 public class AthleteMainActivity extends AppCompatActivity {
 
     private View tabAthleteToday, tabAthleteCalendar, tabAthleteTrends, tabAthleteProfile;
     private ImageView iconAthleteToday, iconAthleteCalendar, iconAthleteTrends, iconAthleteProfile;
+
+    private final ActivityResultLauncher<String> notificationPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> { });
 
     private static final int COLOR_ACTIVE = Color.parseColor("#2D6A4F");
     private static final int COLOR_INACTIVE = Color.parseColor("#8E9AAF");
@@ -43,11 +51,30 @@ public class AthleteMainActivity extends AppCompatActivity {
             selectTab(0, new AthleteTodayFragment());
             showWearableOnboardingOnce();
         }
+        Reminders.schedule(this, User.ROLE_ATHLETE);
 
         tabAthleteToday.setOnClickListener(v -> selectTab(0, new AthleteTodayFragment()));
         tabAthleteCalendar.setOnClickListener(v -> selectTab(1, new AthleteCalendarFragment()));
-        tabAthleteTrends.setOnClickListener(v -> selectTab(2, new AthleteTrendsFragment()));
+        tabAthleteTrends.setOnClickListener(v -> selectTab(2, new AthleteStatisticsFragment()));
         tabAthleteProfile.setOnClickListener(v -> selectTab(3, new AthleteProfileFragment()));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Not on top of the wearable onboarding: ask once it is done
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user != null && WearablePrefs.isOnboardingDone(this, user.getUid())) {
+            askNotificationPermissionOnce();
+        }
+    }
+
+    /** Asks once for the notification permission (Android 13+) the reminders need. */
+    private void askNotificationPermissionOnce() {
+        if (Reminders.isEnabled(this) && Reminders.needsPermission(this) && !Reminders.permissionAsked(this)) {
+            Reminders.setPermissionAsked(this);
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
     }
 
     /** After the first login on this device: invite the athlete to connect a wearable. */

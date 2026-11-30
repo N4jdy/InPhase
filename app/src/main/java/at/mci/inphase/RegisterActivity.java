@@ -14,11 +14,14 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 
+import java.util.Locale;
 import java.util.UUID;
 
 import at.mci.inphase.model.Team;
+import at.mci.inphase.model.TeamCodes;
 import at.mci.inphase.model.User;
 
 public class RegisterActivity extends AppCompatActivity {
@@ -107,6 +110,7 @@ public class RegisterActivity extends AppCompatActivity {
         }
     }
 
+    /** Order matters for the Firestore rules: team, then team code, then the coach's profile. */
     private void registerCoachWithNewTeam(String name, String email, String password, String teamName) {
         mAuth.createUserWithEmailAndPassword(email, password).addOnCompleteListener(task -> {
             if (!task.isSuccessful() || task.getResult() == null || task.getResult().getUser() == null) {
@@ -116,39 +120,59 @@ public class RegisterActivity extends AppCompatActivity {
 
             String userId = task.getResult().getUser().getUid();
             String teamId = db.collection("teams").document().getId();
-            String inviteCode = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+            String inviteCode = UUID.randomUUID().toString().substring(0, 6).toUpperCase(Locale.ROOT);
 
             Team newTeam = new Team(teamId, teamName, inviteCode);
             newTeam.getCoachID().add(userId);
 
-            db.collection("teams").document(teamId).set(newTeam).addOnSuccessListener(aVoid -> {
-                User user = new User(userId, name, email, "Coach", teamId);
-                saveUserAndFinish(user);
-            }).addOnFailureListener(e -> showError(e.getMessage()));
+            db.collection("teams").document(teamId).set(newTeam)
+                    .continueWithTask(t -> {
+                        if (!t.isSuccessful()) throw t.getException();
+                        return db.collection("teamCodes").document(inviteCode).set(TeamCodes.entry(inviteCode, teamId));
+                    })
+                    .addOnSuccessListener(aVoid -> {
+                        User user = new User(userId, name, email, User.ROLE_COACH, teamId);
+                        saveUserAndFinish(user);
+                    })
+                    .addOnFailureListener(e -> rollBackSignUp(e.getMessage()));
         });
     }
 
+    /**
+     * The team code is checked after the account exists: team codes are only readable by
+     * signed-in users. If the code is wrong, the new account is deleted again.
+     */
     private void registerAthleteWithTeamCode(String name, String email, String password, String teamCode) {
-        // Check whether the team code exists
-        db.collection("teams").whereEqualTo("inviteCode", teamCode).get().addOnCompleteListener(task -> {
-            if (!task.isSuccessful() || task.getResult() == null || task.getResult().isEmpty()) {
-                showError("Invalid team code.");
+        String code = teamCode.trim().toUpperCase(Locale.ROOT);
+        mAuth.createUserWithEmailAndPassword(email, password).addOnCompleteListener(authTask -> {
+            if (!authTask.isSuccessful() || authTask.getResult() == null || authTask.getResult().getUser() == null) {
+                showError(authTask.getException() != null ? authTask.getException().getMessage() : "Sign-up failed");
                 return;
             }
+            String userId = authTask.getResult().getUser().getUid();
 
-            String teamId = task.getResult().getDocuments().get(0).getString("teamID");
-
-            mAuth.createUserWithEmailAndPassword(email, password).addOnCompleteListener(authTask -> {
-                if (!authTask.isSuccessful() || authTask.getResult() == null || authTask.getResult().getUser() == null) {
-                    showError(authTask.getException() != null ? authTask.getException().getMessage() : "Sign-up failed");
+            db.collection("teamCodes").document(code).get().addOnCompleteListener(codeTask -> {
+                String teamId = codeTask.isSuccessful() && codeTask.getResult() != null
+                        ? codeTask.getResult().getString("teamID") : null;
+                if (teamId == null) {
+                    rollBackSignUp("Invalid team code.");
                     return;
                 }
-
-                String userId = authTask.getResult().getUser().getUid();
-                User user = new User(userId, name, email, "Athlete", teamId);
+                User user = new User(userId, name, email, User.ROLE_ATHLETE, teamId);
+                user.setJoinCode(code);
                 saveUserAndFinish(user);
             });
         });
+    }
+
+    /** Deletes the just-created account so the athlete can try again with the same email. */
+    private void rollBackSignUp(String message) {
+        FirebaseUser created = mAuth.getCurrentUser();
+        if (created != null) {
+            created.delete().addOnCompleteListener(t -> showError(message));
+        } else {
+            showError(message);
+        }
     }
 
     private void saveUserAndFinish(User user) {
@@ -157,14 +181,14 @@ public class RegisterActivity extends AppCompatActivity {
             Toast.makeText(RegisterActivity.this, "Signed up!", Toast.LENGTH_SHORT).show();
             // Route to the matching role
             Intent intent;
-            if ("Coach".equals(user.getRole())) {
+            if (User.ROLE_COACH.equals(user.getRole())) {
                 intent = new Intent(RegisterActivity.this, CoachMainActivity.class);
             } else {
                 intent = new Intent(RegisterActivity.this, AthleteMainActivity.class);
             }
             startActivity(intent);
             finish();
-        }).addOnFailureListener(e -> showError(e.getMessage()));
+        }).addOnFailureListener(e -> rollBackSignUp(e.getMessage()));
     }
 
     private void showError(String message) {

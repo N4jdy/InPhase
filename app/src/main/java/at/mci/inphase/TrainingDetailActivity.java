@@ -76,7 +76,9 @@ public class TrainingDetailActivity extends AppCompatActivity {
                 }
 
                 // 2. Load all workloads for this session
+                // The teamID filter is required by the Firestore rules (coach reads own team only)
                 db.collection("workloads")
+                    .whereEqualTo("teamID", teamId)
                     .whereEqualTo("sessionID", sessionId)
                     .get()
                     .addOnSuccessListener(workloadSnaps -> {

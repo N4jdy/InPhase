@@ -84,13 +84,15 @@
             <!-- Optional Warning Tag -->
             <TextView
                 android:id="@+id/tvWarningBadge"
+                android:ellipsize="end"
+                android:maxLines="2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:background="@drawable/bg_warning_chip"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp"
-                android:text="@string/warning_high_fatigue"
+                tools:text="HRV 12% below 4-week average (3-day average)"
                 android:textColor="#B78103"
                 android:textSize="11sp"
                 android:textStyle="bold"
@@ -107,25 +109,25 @@
             android:orientation="vertical">
 
             <TextView
-                android:id="@+id/tvReadinessScore"
+                android:id="@+id/tvStatusPill"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_score_pill_green"
+                android:background="@drawable/bg_status_chip_light"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="4dp"
                 android:textColor="@color/forest_green_dark"
                 android:textSize="15sp"
                 android:textStyle="bold"
-                tools:text="94%" />
+                tools:text="Ready" />
 
             <TextView
-                android:id="@+id/tvSleepSub"
+                android:id="@+id/tvDomainSummary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:textColor="@color/text_light_gray"
                 android:textSize="11sp"
-                tools:text="Sleep: 8.2 h" />
+                tools:text="● Vital signs  ● Load" />
 
         </LinearLayout>
 

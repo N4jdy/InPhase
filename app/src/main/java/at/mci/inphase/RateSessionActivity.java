@@ -13,10 +13,12 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.Locale;
 
+import at.mci.inphase.health.DailyStatusSync;
 import at.mci.inphase.model.Workload;
 
 /**
@@ -178,9 +180,23 @@ public class RateSessionActivity extends AppCompatActivity {
 
         btnSaveWorkload.setEnabled(false);
 
-        db.collection("workloads").document(workloadId).set(workload)
+        // Team and date come from the session: the coach may read the rating,
+        // and the daily load is assigned to the session's day
+        db.collection("trainings").document(sessionId).get()
+            .continueWithTask(task -> {
+                DocumentSnapshot session = task.getResult();
+                if (session == null || !session.exists()) {
+                    throw new IllegalStateException("Session not found");
+                }
+                workload.setTeamID(session.getString("teamID"));
+                Long dateTime = session.getLong("dateTime");
+                workload.setSessionDate(dateTime == null ? System.currentTimeMillis() : dateTime);
+                return db.collection("workloads").document(workloadId).set(workload);
+            })
             .addOnSuccessListener(aVoid -> {
                 Toast.makeText(this, "Rating saved!", Toast.LENGTH_SHORT).show();
+                // Load changed: update today's status for the coach
+                DailyStatusSync.refreshToday(getApplicationContext());
                 finish();
             })
             .addOnFailureListener(e -> {

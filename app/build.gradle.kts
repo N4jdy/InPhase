@@ -39,6 +39,7 @@ dependencies {
     implementation(libs.material)
     implementation(libs.health.connect)
     implementation(libs.coroutines.android)
+    implementation(libs.work.runtime)
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)

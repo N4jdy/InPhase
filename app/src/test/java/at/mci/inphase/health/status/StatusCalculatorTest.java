@@ -318,4 +318,58 @@ public class StatusCalculatorTest {
         // domains missing from the sharing map count as private
         assertFalse(coach.getDomains().containsKey("subjective"));
     }
+
+    // ------------------------------------------------------------ statistics series
+
+    @Test
+    public void vitalSeries_coversRangeWithBaselineAndLevels() {
+        List<DayInput> days = stableHistory();
+        setLastThreeHrv(days, 50.0);
+        List<StatusCalculator.SeriesPoint> series =
+                calc.vitalSeries(days, VitalMetric.HRV, TODAY.minusDays(27), TODAY);
+
+        assertEquals(28, series.size());
+        assertEquals(TODAY, series.get(27).date);
+        assertEquals(50.0, series.get(27).value, 1e-9);
+        assertEquals(60.0, series.get(27).baseline, 1e-9);
+        assertEquals(StatusLevel.RED, series.get(27).level);
+        assertEquals(StatusLevel.GREEN, series.get(15).level);   // 12 days ago
+        assertEquals(StatusLevel.GREY, series.get(0).level);     // too little history yet
+    }
+
+    @Test
+    public void vitalSeries_withoutValue_isGrey() {
+        List<DayInput> days = stableHistory();
+        day(days, 0).hrvRmssd = null;
+        StatusCalculator.SeriesPoint today =
+                calc.vitalSeries(days, VitalMetric.HRV, TODAY, TODAY).get(0);
+        assertNull(today.value);
+        assertEquals(StatusLevel.GREY, today.level);
+    }
+
+    @Test
+    public void srssSeries_averagesRecoveryAndStressItemsSeparately() {
+        List<DayInput> days = stableHistory();
+        DayInput today = day(days, 0);
+        for (KebItem item : KebItem.values()) {
+            today.keb.put(item, item.isRecovery ? 2 : 3);
+        }
+        StatusCalculator.SeriesPoint recovery = calc.srssSeries(days, true, TODAY, TODAY).get(0);
+        StatusCalculator.SeriesPoint stress = calc.srssSeries(days, false, TODAY, TODAY).get(0);
+
+        assertEquals(2.0, recovery.value, 1e-9);
+        assertEquals(4.0, recovery.baseline, 1e-9);
+        assertEquals(StatusLevel.RED, recovery.level);     // 2 points lower
+        assertEquals(3.0, stress.value, 1e-9);
+        assertEquals(StatusLevel.YELLOW, stress.level);    // 1 point higher
+    }
+
+    @Test
+    public void loadSeries_usesDailyAverageAndLoadRatio() {
+        List<DayInput> days = stableHistory();
+        StatusCalculator.SeriesPoint today = calc.loadSeries(days, TODAY, TODAY).get(0);
+        assertEquals(300.0, today.value, 1e-9);
+        assertEquals(300.0, today.baseline, 1e-9);
+        assertEquals(StatusLevel.GREEN, today.level);
+    }
 }

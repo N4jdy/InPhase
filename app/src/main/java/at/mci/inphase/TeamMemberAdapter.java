@@ -1,5 +1,6 @@
 package at.mci.inphase;
 
+import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,7 +18,7 @@ import at.mci.inphase.model.User;
 
 /**
  * Adapter for team members in team management (CoachTeamFragment).
- * Lets the coach tap a member to open their detail view (AthleteDetailActivity).
+ * Shows whether each athlete has checked in today and lets the coach open the detail view.
  */
 public class TeamMemberAdapter extends RecyclerView.Adapter<TeamMemberAdapter.ViewHolder> {
 
@@ -27,10 +28,16 @@ public class TeamMemberAdapter extends RecyclerView.Adapter<TeamMemberAdapter.Vi
 
     private final List<AthleteStatusItem> members;
     private final OnMemberClickListener listener;
+    private boolean checkinsLoaded;
 
     public TeamMemberAdapter(List<AthleteStatusItem> members, OnMemberClickListener listener) {
         this.members = members;
         this.listener = listener;
+    }
+
+    /** Once today's statuses are loaded, athletes show whether they have checked in. */
+    public void setCheckinsLoaded(boolean loaded) {
+        this.checkinsLoaded = loaded;
     }
 
     @NonNull
@@ -49,11 +56,21 @@ public class TeamMemberAdapter extends RecyclerView.Adapter<TeamMemberAdapter.Vi
 
         holder.tvMemberName.setText(user.getName());
 
+        Context context = holder.itemView.getContext();
         String role = user.getRole();
-        if ("Athlete".equals(role)) {
-            holder.tvMemberRole.setText("Athlete");
-        } else if ("Coach".equals(role)) {
-            holder.tvMemberRole.setText("Coach");
+        holder.tvMemberRole.setTextColor(context.getColor(R.color.text_light_gray));
+        if (User.ROLE_ATHLETE.equals(role)) {
+            if (!checkinsLoaded) {
+                holder.tvMemberRole.setText(R.string.role_athlete_label);
+            } else if (item.hasCheckedInToday()) {
+                holder.tvMemberRole.setText(R.string.team_checked_in_today);
+                holder.tvMemberRole.setTextColor(context.getColor(R.color.forest_green));
+            } else {
+                holder.tvMemberRole.setText(R.string.team_no_checkin_today);
+                holder.tvMemberRole.setTextColor(context.getColor(R.color.error_color));
+            }
+        } else if (User.ROLE_COACH.equals(role)) {
+            holder.tvMemberRole.setText(R.string.role_coach_label);
         } else {
             holder.tvMemberRole.setText(Objects.requireNonNullElse(role, ""));
         }
