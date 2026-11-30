@@ -7,8 +7,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import at.mci.inphase.R;
 
 /**
- * Wird von Health Connect geöffnet, wenn die Nutzerin wissen will, wofür InPhase
- * ihre Gesundheitsdaten verwendet. Health Connect verlangt diese Seite.
+ * Opened by Health Connect when the user wants to know what InPhase uses her
+ * health data for. Health Connect requires this screen.
  */
 public class HealthPermissionsRationaleActivity extends AppCompatActivity {
 

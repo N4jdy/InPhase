@@ -20,15 +20,15 @@ import kotlin.math.roundToLong
 import kotlin.random.Random
 
 /**
- * Nur im Debug-Build: schreibt realistische Testwerte in Health Connect,
- * weil der Emulator keine Uhr hat.
+ * Debug builds only: writes realistic test values into Health Connect,
+ * because the emulator has no watch.
  *
- * - Ruhepuls um 54 bpm, HRV um 65 ms, Schlaf um 7,5 h, mit leichtem Rauschen
- * - Die letzten 3 Tage zeigen eine schlechte Erholung (HRV runter, Ruhepuls hoch,
- *   weniger Schlaf), damit Baseline und Warnungen später etwas zu erkennen haben.
+ * - Resting heart rate around 54 bpm, HRV around 65 ms, sleep around 7.5 h, with slight noise
+ * - The last 3 days show poor recovery (HRV down, resting heart rate up, less sleep),
+ *   so baseline and warnings have something to detect.
  *
- * Mehrfaches Einspielen erzeugt keine Duplikate: Jeder Eintrag hat eine feste
- * clientRecordId und wird beim zweiten Mal überschrieben.
+ * Writing again creates no duplicates: every record has a fixed clientRecordId
+ * and is overwritten the second time.
  */
 object HealthConnectTestData {
 
@@ -42,20 +42,20 @@ object HealthConnectTestData {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val testDevice = Device(type = Device.TYPE_WATCH, manufacturer = "InPhase", model = "Testdaten")
 
-    /** Schreibt [days] Tage Testdaten bis einschließlich heute. Liefert die Anzahl Einträge. */
+    /** Writes [days] days of test data up to and including today. Returns the number of records. */
     @JvmStatic
     fun seed(context: Context, days: Int): CompletableFuture<Int> = scope.future {
         val client = HealthConnectClient.getOrCreate(context.applicationContext)
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
-        val random = Random(42) // fester Seed: jedes Mal dieselben Werte
+        val random = Random(42) // fixed seed: same values every time
         val records = mutableListOf<Record>()
 
         for (i in days - 1 downTo 0) {
             val day = today.minusDays(i.toLong())
             val badPhase = i < 3
 
-            // Schlaf: Einschlafen gegen 23 Uhr am Vorabend
+            // Sleep: falling asleep around 11 pm the evening before
             val sleepStart = day.minusDays(1).atTime(22, 45)
                 .plusMinutes(random.nextLong(0, 60))
                 .atZone(zone)
@@ -73,7 +73,7 @@ object HealthConnectTestData {
                 ),
             )
 
-            // HRV: ein Wert gegen 3 Uhr nachts
+            // HRV: one value around 3 am
             val hrvTime = day.atTime(3, 0).atZone(zone)
             val hrvBase = if (badPhase) 48.0 else 65.0
             records += HeartRateVariabilityRmssdRecord(
@@ -87,7 +87,7 @@ object HealthConnectTestData {
                 ),
             )
 
-            // Ruhepuls: ein Tageswert am Morgen
+            // Resting heart rate: one daily value in the morning
             val rhrTime = day.atTime(7, 0).atZone(zone)
             val rhrBase = if (badPhase) 60.0 else 54.0
             records += RestingHeartRateRecord(
@@ -102,7 +102,7 @@ object HealthConnectTestData {
             )
         }
 
-        // Zukünftige Zeitpunkte (z. B. Ruhepuls heute 7 Uhr, wenn es früher ist) lässt Health Connect nicht zu
+        // Health Connect rejects future timestamps (e.g. today's 7 am value when it is earlier)
         val now = java.time.Instant.now()
         val valid = records.filter { r ->
             when (r) {

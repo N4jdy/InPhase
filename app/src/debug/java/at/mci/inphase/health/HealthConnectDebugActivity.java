@@ -16,9 +16,9 @@ import java.util.Set;
 import at.mci.inphase.R;
 
 /**
- * Nur im Debug-Build, mit eigenem App-Icon "InPhase HC-Test".
- * Zum Ausprobieren von Health Connect, ohne die Screens der anderen anzufassen:
- * Berechtigungen anfragen, Testdaten einspielen, die letzten 30 Tage lesen.
+ * Debug builds only, with its own app icon "InPhase HC Test".
+ * For trying out Health Connect without touching anyone else's screens:
+ * request permissions, write test data, read the last 30 days.
  */
 public class HealthConnectDebugActivity extends AppCompatActivity {
 
@@ -65,22 +65,22 @@ public class HealthConnectDebugActivity extends AppCompatActivity {
     private void refreshStatus() {
         int status = manager.getStatus();
         if (status == HealthConnectManager.STATUS_NOT_INSTALLED) {
-            tvStatus.setText("Health Connect ist auf diesem Gerät nicht verfügbar.");
+            tvStatus.setText("Health Connect is not available on this device.");
             return;
         }
         if (status == HealthConnectManager.STATUS_UPDATE_REQUIRED) {
-            tvStatus.setText("Health Connect muss im Play Store aktualisiert werden.");
+            tvStatus.setText("Please update Health Connect in the Play Store.");
             return;
         }
         manager.getGrantedPermissions().whenComplete((granted, error) -> runOnUiThread(() -> {
             if (error != null) {
-                tvStatus.setText("Fehler: " + error.getMessage());
+                tvStatus.setText("Error: " + error.getMessage());
                 return;
             }
             int read = countGranted(granted, HealthConnectManager.READ_PERMISSIONS);
             int write = countGranted(granted, HealthConnectTestData.WRITE_PERMISSIONS);
-            tvStatus.setText(String.format(Locale.GERMAN,
-                    "Health Connect verfügbar\nLeserechte: %d von %d\nSchreibrechte (Testdaten): %d von %d",
+            tvStatus.setText(String.format(Locale.ENGLISH,
+                    "Health Connect available\nRead permissions: %d of %d\nWrite permissions (test data): %d of %d",
                     read, HealthConnectManager.READ_PERMISSIONS.size(),
                     write, HealthConnectTestData.WRITE_PERMISSIONS.size()));
         }));
@@ -95,23 +95,23 @@ public class HealthConnectDebugActivity extends AppCompatActivity {
     }
 
     private void seedTestData() {
-        tvOutput.setText("Spiele Testdaten ein …");
+        tvOutput.setText("Writing test data …");
         HealthConnectTestData.seed(this, DAYS).whenComplete((count, error) -> runOnUiThread(() -> {
             if (error != null) {
-                tvOutput.setText("Fehler beim Schreiben: " + error.getMessage()
-                        + "\n\nSind die Schreibrechte erteilt?");
+                tvOutput.setText("Could not write: " + error.getMessage()
+                        + "\n\nAre the write permissions granted?");
                 return;
             }
-            tvOutput.setText(count + " Einträge geschrieben. Jetzt „Lesen“ tippen.");
+            tvOutput.setText(count + " records written. Now tap \"Read\".");
         }));
     }
 
     private void readDays() {
-        tvOutput.setText("Lese die letzten " + DAYS + " Tage …");
+        tvOutput.setText("Reading the last " + DAYS + " days …");
         manager.readDays(DAYS).whenComplete((days, error) -> runOnUiThread(() -> {
             if (error != null) {
-                tvOutput.setText("Fehler beim Lesen: " + error.getMessage()
-                        + "\n\nSind die Leserechte erteilt?");
+                tvOutput.setText("Could not read: " + error.getMessage()
+                        + "\n\nAre the read permissions granted?");
                 return;
             }
             tvOutput.setText(format(days));
@@ -119,17 +119,17 @@ public class HealthConnectDebugActivity extends AppCompatActivity {
     }
 
     private static String format(List<WearableDay> days) {
-        StringBuilder sb = new StringBuilder("Datum       Ruhepuls  HRV    Schlaf\n");
+        StringBuilder sb = new StringBuilder("Date        RHR       HRV    Sleep\n");
         for (int i = days.size() - 1; i >= 0; i--) {
             WearableDay d = days.get(i);
             sb.append(d.getDate()).append("  ")
-                    .append(pad(d.getRestingHr() == null ? "–" : String.format(Locale.GERMAN, "%.0f", d.getRestingHr()), 8))
-                    .append(pad(d.getHrvRmssd() == null ? "–" : String.format(Locale.GERMAN, "%.1f", d.getHrvRmssd()), 7))
+                    .append(pad(d.getRestingHr() == null ? "–" : String.format(Locale.ENGLISH, "%.0f", d.getRestingHr()), 8))
+                    .append(pad(d.getHrvRmssd() == null ? "–" : String.format(Locale.ENGLISH, "%.1f", d.getHrvRmssd()), 7))
                     .append(d.getSleepMinutes() == null ? "–"
-                            : String.format(Locale.GERMAN, "%d:%02d h", d.getSleepMinutes() / 60, d.getSleepMinutes() % 60))
+                            : String.format(Locale.ENGLISH, "%d:%02d h", d.getSleepMinutes() / 60, d.getSleepMinutes() % 60))
                     .append('\n');
         }
-        sb.append("\nQuellen:\n");
+        sb.append("\nSources:\n");
         for (WearableDay d : days) {
             for (Map.Entry<String, List<String>> e : d.getSources().entrySet()) {
                 String line = "  " + e.getKey() + ": " + e.getValue() + "\n";

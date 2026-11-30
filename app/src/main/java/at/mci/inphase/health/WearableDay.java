@@ -9,26 +9,26 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Wearable-Werte einer Athletin für einen Kalendertag.
- * Entspricht später einem Dokument in der Firestore-Collection "wearableDaily"
- * (Dokument-ID: {userID}_{date}). Felder ohne Messung bleiben null.
+ * Wearable values of one athlete for one calendar day.
+ * Maps to a document in the Firestore collection "wearableDaily"
+ * (document ID: {userID}_{date}). Fields without a measurement stay null.
  */
 @Keep
 public class WearableDay {
 
-    public static final String CATEGORY_RECOVERY = "recovery"; // Ruhepuls, HRV
+    public static final String CATEGORY_RECOVERY = "recovery"; // resting heart rate, HRV
     public static final String CATEGORY_SLEEP = "sleep";
 
     private String userID;
-    private String date;            // Format "yyyy-MM-dd", lokale Zeitzone
-    private Double restingHr;       // Ruhepuls in bpm (Tagesmittel)
-    private Double hrvRmssd;        // HRV (RMSSD) in Millisekunden (Mittel der Nacht)
-    private Integer sleepMinutes;   // Schlafdauer ohne Wachphasen
-    // Kategorie -> Paketnamen der Apps, aus denen die Werte stammen
+    private String date;            // format "yyyy-MM-dd", local time zone
+    private Double restingHr;       // resting heart rate in bpm (daily mean)
+    private Double hrvRmssd;        // HRV (RMSSD) in milliseconds (mean of the night)
+    private Integer sleepMinutes;   // sleep duration excluding awake phases
+    // category -> package names of the apps the values came from
     private Map<String, List<String>> sources = new HashMap<>();
     private long syncedAt;
 
-    // Leerer Konstruktor für Firebase
+    // Empty constructor required by Firestore
     public WearableDay() {
     }
 

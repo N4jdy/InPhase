@@ -28,21 +28,21 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="1 · Berechtigungen anfragen" />
+            android:text="1 · Request permissions" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnHcSeed"
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="2 · Testdaten einspielen (30 Tage)" />
+            android:text="2 · Write test data (30 days)" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnHcRead"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="3 · Letzte 30 Tage lesen" />
+            android:text="3 · Read last 30 days" />
 
         <TextView
             android:id="@+id/tvHcOutput"

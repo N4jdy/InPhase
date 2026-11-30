@@ -23,10 +23,10 @@ import java.util.concurrent.CompletableFuture
 import kotlin.reflect.KClass
 
 /**
- * Zugriff auf Health Connect für den Rest der (Java-)App.
+ * Access to Health Connect for the rest of the (Java) app.
  *
- * Der Health-Connect-Client arbeitet mit Kotlin-Coroutines. Diese Klasse kapselt das
- * und gibt CompletableFutures zurück, die man aus Java so nutzt:
+ * The Health Connect client uses Kotlin coroutines. This class wraps them and returns
+ * CompletableFutures, which Java code uses like this:
  *
  *   manager.readDays(30).whenComplete((days, error) -> runOnUiThread(() -> ...));
  */
@@ -41,7 +41,7 @@ class HealthConnectManager(context: Context) {
         const val STATUS_NOT_INSTALLED = 1
         const val STATUS_UPDATE_REQUIRED = 2
 
-        /** Leserechte, die InPhase für die Erholungsdaten braucht. */
+        /** Read permissions InPhase needs for recovery data. */
         @JvmField
         val READ_PERMISSIONS: Set<String> = setOf(
             HealthPermission.getReadPermission(RestingHeartRateRecord::class),
@@ -49,12 +49,12 @@ class HealthConnectManager(context: Context) {
             HealthPermission.getReadPermission(SleepSessionRecord::class),
         )
 
-        /** Für registerForActivityResult(...) in einer Activity. */
+        /** For registerForActivityResult(...) in an activity. */
         @JvmStatic
         fun permissionContract(): ActivityResultContract<Set<String>, Set<String>> =
             PermissionController.createRequestPermissionResultContract()
 
-        /** Messungen nach 18 Uhr zählen zum Folgetag: Die Nacht gehört zum Tag, an dem man aufwacht. */
+        /** Measurements after 6 pm count for the next day: a night belongs to the day you wake up. */
         private val NIGHT_SHIFT: Duration = Duration.ofHours(6)
 
         private val AWAKE_STAGES = setOf(
@@ -64,23 +64,23 @@ class HealthConnectManager(context: Context) {
         )
     }
 
-    /** Ob Health Connect auf dem Gerät nutzbar ist (siehe STATUS_*). */
+    /** Whether Health Connect can be used on this device (see STATUS_*). */
     fun getStatus(): Int = when (HealthConnectClient.getSdkStatus(appContext)) {
         HealthConnectClient.SDK_AVAILABLE -> STATUS_AVAILABLE
         HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> STATUS_UPDATE_REQUIRED
         else -> STATUS_NOT_INSTALLED
     }
 
-    /** Liefert die bereits erteilten Health-Connect-Rechte. */
+    /** Returns the Health Connect permissions granted so far. */
     fun getGrantedPermissions(): CompletableFuture<Set<String>> = scope.future {
         client.permissionController.getGrantedPermissions()
     }
 
     /**
-     * Liest Ruhepuls, HRV und Schlaf der letzten [days] Tage (inkl. heute) und fasst sie
-     * pro Kalendertag zusammen. Tage ohne Messung sind enthalten, mit null-Werten.
-     * Ohne READ_HEALTH_DATA_HISTORY liefert Health Connect höchstens 30 Tage vor der
-     * Berechtigung zurück.
+     * Reads resting heart rate, HRV and sleep of the last [days] days (including today) and
+     * summarises them per calendar day. Days without measurements are included with null values.
+     * Without READ_HEALTH_DATA_HISTORY, Health Connect returns at most 30 days before the
+     * permission was granted.
      */
     fun readDays(days: Int): CompletableFuture<List<WearableDay>> = scope.future {
         readDaysInternal(days)
@@ -90,7 +90,7 @@ class HealthConnectManager(context: Context) {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         val firstDay = today.minusDays((days - 1).toLong())
-        // Einen Abend früher anfangen, damit die erste Nacht vollständig ist
+        // Start one evening earlier so the first night is complete
         val start = firstDay.atStartOfDay(zone).toInstant().minus(NIGHT_SHIFT)
         val end = Instant.now()
 
@@ -101,7 +101,7 @@ class HealthConnectManager(context: Context) {
             d = d.plusDays(1)
         }
 
-        // Ruhepuls: Mittelwert pro Tag
+        // Resting heart rate: mean per day
         val rhrByDay = mutableMapOf<LocalDate, MutableList<Double>>()
         for (r in readAll(RestingHeartRateRecord::class, start, end)) {
             val day = r.time.atZone(zone).toLocalDate()
@@ -111,7 +111,7 @@ class HealthConnectManager(context: Context) {
         }
         rhrByDay.forEach { (day, values) -> result[day]?.restingHr = values.average() }
 
-        // HRV: Mittelwert der Nacht, zugeordnet zum Aufwach-Tag
+        // HRV: mean of the night, assigned to the wake-up day
         val hrvByDay = mutableMapOf<LocalDate, MutableList<Double>>()
         for (r in readAll(HeartRateVariabilityRmssdRecord::class, start, end)) {
             val day = r.time.plus(NIGHT_SHIFT).atZone(zone).toLocalDate()
@@ -121,7 +121,7 @@ class HealthConnectManager(context: Context) {
         }
         hrvByDay.forEach { (day, values) -> result[day]?.hrvRmssd = values.average() }
 
-        // Schlaf: Dauer ohne Wachphasen, zugeordnet zum Tag des Aufwachens
+        // Sleep: duration without awake phases, assigned to the wake-up day
         val sleepByDay = mutableMapOf<LocalDate, Long>()
         for (s in readAll(SleepSessionRecord::class, start, end)) {
             val day = s.endTime.atZone(zone).toLocalDate()
@@ -139,7 +139,7 @@ class HealthConnectManager(context: Context) {
         return result.values.onEach { it.syncedAt = now }.toList()
     }
 
-    /** Liest alle Einträge eines Typs im Zeitraum, über alle Seiten hinweg. */
+    /** Reads all records of one type in the time range, across all pages. */
     private suspend fun <T : Record> readAll(type: KClass<T>, start: Instant, end: Instant): List<T> {
         val out = mutableListOf<T>()
         var pageToken: String? = null

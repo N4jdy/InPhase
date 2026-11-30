@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Texte für das Paket Wearables / Health Connect -->
+<!-- Texts for the wearables / Health Connect package (UI language: English) -->
 <resources>
-    <string name="hc_rationale_title">Wofür InPhase deine Gesundheitsdaten nutzt</string>
-    <string name="hc_rationale_body">InPhase liest aus Health Connect deinen Ruhepuls, deine Herzfrequenzvariabilität (HRV) und deinen Schlaf.\n\nDaraus berechnet die App deinen persönlichen Durchschnitt der letzten 28 Tage und erkennt, wenn deine Erholung deutlich davon abweicht.\n\nDu entscheidest in den Privatsphäre-Einstellungen, ob dein Coach diese Werte sieht, nur eine Warnung bekommt oder gar nichts. Du kannst die Berechtigungen jederzeit in Health Connect widerrufen.</string>
-    <string name="hc_rationale_close">Schließen</string>
+    <string name="hc_rationale_title">How InPhase uses your health data</string>
+    <string name="hc_rationale_body">InPhase reads your resting heart rate, heart rate variability (HRV) and sleep from Health Connect.\n\nThe app compares them with your personal average of the last 28 days and notices when your recovery clearly differs from it.\n\nIn the privacy settings you decide whether your coach sees these values, only a warning, or nothing. Your overall status is always shared with your coach, without the underlying values you keep private.\n\nYou can revoke the permissions in Health Connect at any time.</string>
+    <string name="hc_rationale_close">Close</string>
+
+    <!-- Questionnaire info tooltip (shown next to the daily and weekly questionnaire) -->
+    <string name="questionnaire_source_info">These questions are based on the REGman research project (Regeneration Management in Elite Sport, funded by the German Federal Institute of Sport Science). Daily: Short Recovery and Stress Scale (SRSS). Weekly: Acute Recovery and Stress Scale (ARSS). Kellmann, M. &amp; Kölling, S. (2019). Recovery and Stress in Sport: A Manual for Testing and Assessment. Routledge.</string>
 </resources>
