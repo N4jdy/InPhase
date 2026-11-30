@@ -1,5 +1,6 @@
 package at.mci.inphase;
 
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.os.Handler;
@@ -8,6 +9,7 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -17,21 +19,28 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import at.mci.inphase.health.AthleteHistory;
 import at.mci.inphase.health.status.DayInput;
+import at.mci.inphase.health.status.KebItem;
 import at.mci.inphase.health.status.StatusCalculator;
 import at.mci.inphase.health.status.StatusCalculator.SeriesPoint;
 import at.mci.inphase.health.status.StatusConfig;
 import at.mci.inphase.health.status.StatusLevel;
 import at.mci.inphase.health.status.VitalMetric;
+import at.mci.inphase.ui.ProfileChartView;
 import at.mci.inphase.ui.TrendChartView;
 
 /**
@@ -92,6 +101,8 @@ public class AthleteStatisticsFragment extends Fragment {
         LocalDate from = to.minusDays(CHART_DAYS - 1L);
         StatusConfig config = calculator.config();
 
+        addSrssProfileCard(history, from, to, config);
+        addSrssTrendCard(history, from, to, config);
         addCard(R.string.stats_hrv_title, R.string.stats_hrv_hint,
                 calculator.vitalSeries(history, VitalMetric.HRV, from, to),
                 config.vitalYellow, 0, false, v -> fmt("%.0f ms", v));
@@ -101,18 +112,18 @@ public class AthleteStatisticsFragment extends Fragment {
         addCard(R.string.stats_sleep_title, R.string.stats_sleep_hint,
                 calculator.vitalSeries(history, VitalMetric.SLEEP, from, to),
                 config.vitalYellow, 0, false, AthleteStatisticsFragment::formatSleep);
-        addCard(R.string.stats_recovery_title, R.string.stats_recovery_hint,
-                calculator.srssSeries(history, true, from, to),
-                0, config.kebYellowPoints, false, v -> fmt("%.1f", v));
-        addCard(R.string.stats_stress_title, R.string.stats_stress_hint,
-                calculator.srssSeries(history, false, from, to),
-                0, config.kebYellowPoints, false, v -> fmt("%.1f", v));
         addLoadCard(calculator.loadSeries(history, from, to), config);
     }
 
     private void addCard(@StringRes int title, @StringRes int hint, List<SeriesPoint> series,
                          double bandRelative, double bandAbsolute, boolean bars, TrendChartView.Formatter format) {
         View card = LayoutInflater.from(requireContext()).inflate(R.layout.item_stat_card, layoutStatCards, false);
+        bindCard(card, getString(title), getString(hint), series, bandRelative, bandAbsolute, bars, format);
+        layoutStatCards.addView(card);
+    }
+
+    private void bindCard(View card, String title, String hint, List<SeriesPoint> series,
+                          double bandRelative, double bandAbsolute, boolean bars, TrendChartView.Formatter format) {
         TextView tvTitle = card.findViewById(R.id.tvStatTitle);
         TextView tvValue = card.findViewById(R.id.tvStatValue);
         TextView tvBaseline = card.findViewById(R.id.tvStatBaseline);
@@ -131,6 +142,7 @@ public class AthleteStatisticsFragment extends Fragment {
             chart.setVisibility(View.GONE);
             tvHint.setText(R.string.stats_no_data);
         } else {
+            chart.setVisibility(View.VISIBLE);
             tvValue.setText(format.format(latest.value));
             String baseline = latest.baseline == null
                     ? getString(R.string.stats_baseline_building)
@@ -142,10 +154,127 @@ public class AthleteStatisticsFragment extends Fragment {
             tvBaseline.setText(baseline);
             setChip(tvChip, latest.level, chipText(latest.level));
             chart.setData(series, bandRelative, bandAbsolute, bars, format);
-            chart.setContentDescription(getString(title) + ": " + tvValue.getText() + ", " + tvBaseline.getText());
+            chart.setContentDescription(title + ": " + tvValue.getText() + ", " + tvBaseline.getText());
             tvHint.setText(hint);
         }
+    }
+
+    // ---------------------------------------------------------------- SRSS (daily check-in)
+
+    /** Evaluation plot: the latest check-in of the last 4 weeks, each item vs. its own 4-week average. */
+    private void addSrssProfileCard(List<DayInput> history, LocalDate from, LocalDate to, StatusConfig config) {
+        View card = LayoutInflater.from(requireContext()).inflate(R.layout.item_profile_card, layoutStatCards, false);
+        TextView chip = card.findViewById(R.id.tvProfileChip);
+        TextView subtitle = card.findViewById(R.id.tvProfileSubtitle);
+        ProfileChartView chart = card.findViewById(R.id.chartProfile);
+
+        Map<KebItem, List<SeriesPoint>> series = new EnumMap<>(KebItem.class);
+        for (KebItem item : KebItem.values()) series.put(item, calculator.srssItemSeries(history, item, from, to));
+
+        // Latest day with an answer
+        int index = -1;
+        int days = series.get(KebItem.PHYSICAL_PERFORMANCE).size();
+        for (int i = days - 1; i >= 0 && index < 0; i--) {
+            for (KebItem item : KebItem.values()) {
+                if (series.get(item).get(i).value != null) {
+                    index = i;
+                    break;
+                }
+            }
+        }
+
+        if (index < 0) {
+            subtitle.setText(R.string.srss_profile_empty);
+            chart.setVisibility(View.GONE);
+            setChip(chip, StatusLevel.GREY, R.string.stats_chip_no_data);
+            View button = card.findViewById(R.id.btnProfileCheckin);
+            button.setVisibility(View.VISIBLE);
+            button.setOnClickListener(v -> startActivity(new Intent(requireContext(), DailyReadinessActivity.class)));
+            layoutStatCards.addView(card);
+            return;
+        }
+
+        List<ProfileChartView.Row> rows = new ArrayList<>();
+        StatusLevel worst = StatusLevel.GREY;
+        StringBuilder description = new StringBuilder(getString(R.string.srss_profile_title));
+        for (KebItem item : KebItem.values()) {
+            SeriesPoint p = series.get(item).get(index);
+            rows.add(new ProfileChartView.Row(item.shortLabel, p.value, p.baseline, p.level, item.isRecovery));
+            if (p.value != null && p.level.ordinal() > worst.ordinal()) worst = p.level;
+            description.append(", ").append(item.shortLabel).append(' ')
+                    .append(p.value == null ? "–" : fmt("%.0f", p.value));
+        }
+        chart.setData(rows, config.kebYellowPoints,
+                getString(R.string.srss_recovery_section), getString(R.string.srss_stress_section));
+        chart.setContentDescription(description);
+
+        LocalDate date = series.get(KebItem.PHYSICAL_PERFORMANCE).get(index).date;
+        subtitle.setText(date.equals(to) ? getString(R.string.srss_profile_today)
+                : getString(R.string.srss_profile_last, date.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH))));
+        setChip(chip, worst, chipText(worst));
         layoutStatCards.addView(card);
+    }
+
+    /** Trend plot: the recovery and stress averages and every single item over the last 4 weeks. */
+    private void addSrssTrendCard(List<DayInput> history, LocalDate from, LocalDate to, StatusConfig config) {
+        List<String> labels = new ArrayList<>();
+        List<List<SeriesPoint>> options = new ArrayList<>();
+        labels.add(getString(R.string.srss_trend_recovery_avg));
+        options.add(calculator.srssSeries(history, true, from, to));
+        labels.add(getString(R.string.srss_trend_stress_avg));
+        options.add(calculator.srssSeries(history, false, from, to));
+        for (KebItem item : KebItem.values()) {
+            labels.add(item.shortLabel);
+            options.add(calculator.srssItemSeries(history, item, from, to));
+        }
+
+        View card = LayoutInflater.from(requireContext()).inflate(R.layout.item_stat_card, layoutStatCards, false);
+        ((TrendChartView) card.findViewById(R.id.chartStat)).setFixedRange(KebItem.MIN, KebItem.MAX);
+        String title = getString(R.string.srss_trend_title);
+        String hint = getString(R.string.srss_trend_hint);
+        TrendChartView.Formatter format = v -> fmt("%.1f", v);
+
+        ChipGroup group = new ChipGroup(requireContext());
+        group.setSingleLine(true);
+        group.setSingleSelection(true);
+        group.setSelectionRequired(true);
+        int checkedId = View.NO_ID;
+        for (int i = 0; i < labels.size(); i++) {
+            List<SeriesPoint> optionSeries = options.get(i);
+            Chip chip = selectorChip(labels.get(i));
+            chip.setOnCheckedChangeListener((button, checked) -> {
+                if (checked) bindCard(card, title, hint, optionSeries, 0, config.kebYellowPoints, false, format);
+            });
+            group.addView(chip);
+            if (i == 0) checkedId = chip.getId();
+        }
+        HorizontalScrollView scroll = new HorizontalScrollView(requireContext());
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.addView(group);
+        LinearLayout content = (LinearLayout) ((ViewGroup) card).getChildAt(0);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = Math.round(6 * getResources().getDisplayMetrics().density);
+        content.addView(scroll, 1, params);
+
+        group.check(checkedId);
+        layoutStatCards.addView(card);
+    }
+
+    /** Checkable chip in the app colours (green when selected). */
+    private Chip selectorChip(String label) {
+        Chip chip = new Chip(requireContext());
+        chip.setId(View.generateViewId());
+        chip.setText(label);
+        chip.setCheckable(true);
+        chip.setCheckedIconVisible(false);
+        chip.setChipStrokeWidth(0);
+        int[][] states = {{android.R.attr.state_checked}, {}};
+        chip.setChipBackgroundColor(new ColorStateList(states, new int[]{
+                requireContext().getColor(R.color.forest_green), requireContext().getColor(R.color.pastel_green_light)}));
+        chip.setTextColor(new ColorStateList(states, new int[]{
+                requireContext().getColor(R.color.white), requireContext().getColor(R.color.text_dark)}));
+        return chip;
     }
 
     /** Load: bars per day, the dashed line is the 28-day daily average; the chip shows the load ratio. */

@@ -172,6 +172,21 @@ public class StatusCalculatorTest {
     // ------------------------------------------------------------ subjective (SRSS)
 
     @Test
+    public void itemSeries_comparesEachItemWithItsOwnAverage() {
+        List<DayInput> days = stableHistory();
+        day(days, 0).keb.put(KebItem.OVERALL_RECOVERY, 2);   // 2 points below its average of 4
+        day(days, 0).keb.put(KebItem.MUSCULAR_STRESS, 3);    // 1 point above its average of 2
+        List<StatusCalculator.SeriesPoint> recovery = calc.srssItemSeries(days, KebItem.OVERALL_RECOVERY, TODAY, TODAY);
+        List<StatusCalculator.SeriesPoint> stress = calc.srssItemSeries(days, KebItem.MUSCULAR_STRESS, TODAY, TODAY);
+        assertEquals(2.0, recovery.get(0).value, 1e-9);
+        assertEquals(4.0, recovery.get(0).baseline, 1e-9);
+        assertEquals(StatusLevel.RED, recovery.get(0).level);
+        assertEquals(StatusLevel.YELLOW, stress.get(0).level);
+        assertEquals(StatusLevel.GREEN,
+                calc.srssItemSeries(days, KebItem.EMOTIONAL_BALANCE, TODAY, TODAY).get(0).level);
+    }
+
+    @Test
     public void oneItemOnePointWorse_staysGreen() {
         List<DayInput> days = stableHistory();
         day(days, 0).keb.put(KebItem.OVERALL_RECOVERY, 3);
