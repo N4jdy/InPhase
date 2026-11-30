@@ -64,6 +64,9 @@ public class AthleteProfileFragment extends Fragment {
         btnProfileBirthDate = view.findViewById(R.id.btnProfileBirthDate);
         btnProfileSave = view.findViewById(R.id.btnProfileSave);
         android.widget.ImageButton btnLogout = view.findViewById(R.id.btnLogout);
+        android.widget.ImageButton btnSettings = view.findViewById(R.id.btnSettings);
+        btnSettings.setVisibility(View.VISIBLE);
+        btnSettings.setOnClickListener(v -> startActivity(new Intent(getActivity(), SettingsActivity.class)));
 
         // Labels for Athlete
         tvStat1Label.setText(getString(R.string.profile_stat_height));

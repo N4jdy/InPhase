@@ -5,6 +5,58 @@
     <string name="hc_rationale_body">InPhase reads your resting heart rate, heart rate variability (HRV) and sleep from Health Connect.\n\nThe app compares them with your personal average of the last 28 days and notices when your recovery clearly differs from it.\n\nIn the privacy settings you decide whether your coach sees these values, only a warning, or nothing. Your overall status is always shared with your coach, without the underlying values you keep private.\n\nYou can revoke the permissions in Health Connect at any time.</string>
     <string name="hc_rationale_close">Close</string>
 
+    <!-- Morning check-in: vitals synced from wearables -->
+    <string name="checkin_vitals_title">Wearable data</string>
+    <string name="checkin_vitals_loading">Syncing with Health Connect …</string>
+    <string name="checkin_vitals_connect">Connect wearable</string>
+    <string name="checkin_vitals_synced">Synced from %1$s. Enter missing values manually.</string>
+    <string name="checkin_vitals_synced_all">Synced from %1$s.</string>
+    <string name="checkin_vitals_no_data">No wearable data for last night yet. Open your watch app to sync, or enter the values manually.</string>
+    <string name="checkin_vitals_no_permission">Connect your wearable via Health Connect to fill in resting heart rate and sleep automatically.</string>
+    <string name="checkin_vitals_unavailable">Health Connect is not available on this device. Please enter the values manually.</string>
+    <string name="checkin_vitals_update_required">Please update Health Connect to sync your wearable. Until then, enter the values manually.</string>
+    <string name="checkin_vitals_error">Could not read wearable data. Please enter the values manually.</string>
+    <string name="checkin_vitals_field_synced">From your wearable</string>
+
+    <!-- Wearable onboarding (shown once after the first login on a device) -->
+    <string name="wearable_onboarding_overline">WEARABLE</string>
+    <string name="wearable_onboarding_title">Connect your\nwearable</string>
+    <string name="wearable_onboarding_body">InPhase reads these values from your watch via Health Connect, so your morning check-in fills itself in.</string>
+    <string name="wearable_value_rhr">Resting heart rate</string>
+    <string name="wearable_value_hrv">Heart rate variability (HRV)</string>
+    <string name="wearable_value_sleep">Sleep duration</string>
+    <string name="wearable_onboarding_privacy">You decide what your coach sees. You can change this anytime in Settings.</string>
+    <string name="wearable_onboarding_connect">Connect wearable</string>
+    <string name="wearable_onboarding_skip">Not now</string>
+    <string name="wearable_onboarding_continue">Continue</string>
+    <string name="wearable_onboarding_unavailable">Health Connect is not available on this device. You can enter your values manually in the check-in.</string>
+    <string name="wearable_onboarding_update">Please update Health Connect in the Play Store first. Until then, you can enter your values manually.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_open">Open settings</string>
+    <string name="settings_wearable_header">Wearable &amp; Health Connect</string>
+    <string name="settings_wearable_connected">Connected</string>
+    <string name="settings_wearable_not_connected">Not connected</string>
+    <string name="settings_wearable_unavailable">Not available</string>
+    <string name="settings_wearable_intro">Resting heart rate, HRV and sleep are read from Health Connect, which collects the data of your watch app (e.g. Garmin, Polar, Samsung, Fitbit).</string>
+    <string name="settings_wearable_last_night">Last night</string>
+    <string name="settings_wearable_no_data">No data for last night yet. Open your watch app so it syncs with Health Connect.</string>
+    <string name="settings_wearable_sources">Sources: %1$s</string>
+    <string name="settings_wearable_connect">Connect wearable</string>
+    <string name="settings_wearable_manage">Manage in Health Connect</string>
+    <string name="settings_wearable_disconnect">Disconnect</string>
+    <string name="settings_wearable_disconnect_confirm">InPhase will stop reading your wearable data. You can connect again anytime.</string>
+    <string name="settings_wearable_disconnected">Wearable disconnected</string>
+    <string name="settings_dev_header">Developer tools</string>
+    <string name="settings_dev_body">Debug builds only: write test data into Health Connect and check what InPhase reads.</string>
+    <string name="settings_dev_open">Open Health Connect test tools</string>
+    <string name="settings_value_rhr_format">%1$d bpm</string>
+    <string name="settings_value_hrv_format">%1$.0f ms</string>
+    <string name="settings_value_sleep_format">%1$d h %2$02d min</string>
+    <string name="settings_value_missing">–</string>
+    <string name="cancel">Cancel</string>
+
     <!-- Questionnaire info tooltip (shown next to the daily and weekly questionnaire) -->
     <string name="questionnaire_source_info">These questions are based on the REGman research project (Regeneration Management in Elite Sport, funded by the German Federal Institute of Sport Science). Daily: Short Recovery and Stress Scale (SRSS). Weekly: Acute Recovery and Stress Scale (ARSS). Kellmann, M. &amp; Kölling, S. (2019). Recovery and Stress in Sport: A Manual for Testing and Assessment. Routledge.</string>
 </resources>

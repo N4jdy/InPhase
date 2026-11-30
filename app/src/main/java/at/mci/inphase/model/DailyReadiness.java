@@ -17,8 +17,13 @@ public class DailyReadiness {
     private int mood;
 
     // Wearable / Import
+    public static final String VITALS_WEARABLE = "wearable"; // synced via Health Connect
+    public static final String VITALS_MANUAL = "manual";     // typed in by the athlete
+    public static final String VITALS_MIXED = "mixed";       // one synced, one typed in
+
     private int restingHeartRate;
     private double sleepDurationHours;
+    private String vitalsSource; // VITALS_*, null if no vitals were recorded
 
     // Cycle data & privacy
     private String menstrualCyclePhase; // "Follicular", "Ovulation", "Luteal", "Menstruation"
@@ -65,6 +70,9 @@ public class DailyReadiness {
 
     public double getSleepDurationHours() { return sleepDurationHours; }
     public void setSleepDurationHours(double sleepDurationHours) { this.sleepDurationHours = sleepDurationHours; }
+
+    public String getVitalsSource() { return vitalsSource; }
+    public void setVitalsSource(String vitalsSource) { this.vitalsSource = vitalsSource; }
 
     public String getMenstrualCyclePhase() { return menstrualCyclePhase; }
     public void setMenstrualCyclePhase(String menstrualCyclePhase) { this.menstrualCyclePhase = menstrualCyclePhase; }

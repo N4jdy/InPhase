@@ -34,6 +34,8 @@
         <activity android:name=".RateSessionActivity" android:exported="false" />
         <activity android:name=".TrainingDetailActivity" android:exported="false" />
         <activity android:name=".AthleteDetailActivity" android:exported="false" />
+        <activity android:name=".SettingsActivity" android:exported="false" />
+        <activity android:name=".health.WearableOnboardingActivity" android:exported="false" />
 
         <!-- WelcomeActivity is the launch screen -->
         <activity

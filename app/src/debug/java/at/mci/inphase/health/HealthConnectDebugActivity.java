@@ -1,5 +1,6 @@
 package at.mci.inphase.health;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.TextView;
@@ -13,6 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import at.mci.inphase.DailyReadinessActivity;
 import at.mci.inphase.R;
 
 /**
@@ -48,6 +50,9 @@ public class HealthConnectDebugActivity extends AppCompatActivity {
         btnPermissions.setOnClickListener(v -> permissionLauncher.launch(allPermissions()));
         btnSeed.setOnClickListener(v -> seedTestData());
         btnRead.setOnClickListener(v -> readDays());
+        // Opens the check-in without logging in, to see the synced wearable values
+        findViewById(R.id.btnHcCheckin).setOnClickListener(
+                v -> startActivity(new Intent(this, DailyReadinessActivity.class)));
     }
 
     @Override

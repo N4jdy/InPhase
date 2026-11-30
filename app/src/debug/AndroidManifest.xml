@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Debug builds only: test data screen for Health Connect.
-     Release builds contain neither the write permissions nor the second app icon. -->
+<!-- Debug builds only: test data screen for Health Connect, opened from
+     Settings > Developer tools. Release builds contain neither the write permissions
+     nor this screen. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.health.WRITE_RESTING_HEART_RATE" />
@@ -10,15 +11,8 @@
     <application>
         <activity
             android:name="at.mci.inphase.health.HealthConnectDebugActivity"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:label="InPhase HC Test"
-            android:taskAffinity="at.mci.inphase.hcdebug">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:exported="false"
+            android:label="Health Connect test tools" />
     </application>
 
 </manifest>
