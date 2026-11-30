@@ -113,6 +113,17 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.userID == uid();
     }
 
+    // Weekly ARSS (AEB) answers. Private like the daily check-in. Id: {userID}_{weekStart}
+    match /weeklyCheckins/{docId} {
+      allow get: if signedIn()
+        && (resource == null ? docId.matches(uid() + '_.+') : resource.data.userID == uid());
+      allow list: if signedIn() && resource.data.userID == uid();
+      allow create, update: if signedIn()
+        && request.resource.data.userID == uid()
+        && docId == uid() + '_' + request.resource.data.weekStart;
+      allow delete: if signedIn() && resource.data.userID == uid();
+    }
+
     // What the coach sees about an athlete's day. Id: {userID}_{date}
     match /dailyStatus/{docId} {
       allow get: if signedIn()

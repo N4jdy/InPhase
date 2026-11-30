@@ -24,17 +24,21 @@ import java.util.Map;
 import at.mci.inphase.AthleteMainActivity;
 import at.mci.inphase.DailyReadinessActivity;
 import at.mci.inphase.R;
+import at.mci.inphase.WeeklyCheckinActivity;
 import at.mci.inphase.model.User;
+import at.mci.inphase.model.WeeklyCheckin;
 
 /**
  * Athlete reminders. KIND_CHECKIN: today's SRSS check-in is missing.
  * KIND_RATING: a session of today has already started and is not rated yet.
+ * KIND_WEEKLY: this week's ARSS questionnaire is missing.
  */
 public class AthleteReminderWorker extends Worker {
 
     static final String KEY_KIND = "kind";
     static final String KIND_CHECKIN = "checkin";
     static final String KIND_RATING = "rating";
+    static final String KIND_WEEKLY = "weekly";
 
     private static final String TAG = "AthleteReminder";
 
@@ -52,8 +56,11 @@ public class AthleteReminderWorker extends Worker {
             DocumentSnapshot profile = Tasks.await(db.collection("users").document(user.getUid()).get());
             if (!User.ROLE_ATHLETE.equals(profile.getString("role"))) return Result.success();
 
-            if (KIND_RATING.equals(getInputData().getString(KEY_KIND))) {
+            String kind = getInputData().getString(KEY_KIND);
+            if (KIND_RATING.equals(kind)) {
                 remindUnratedSessions(db, user.getUid(), profile.getString("teamID"));
+            } else if (KIND_WEEKLY.equals(kind)) {
+                remindMissingWeekly(db, user.getUid());
             } else {
                 remindMissingCheckin(db, user.getUid());
             }
@@ -75,6 +82,18 @@ public class AthleteReminderWorker extends Worker {
                 context.getString(R.string.reminder_checkin_title),
                 context.getString(R.string.reminder_checkin_text),
                 new Intent(context, DailyReadinessActivity.class));
+    }
+
+    private void remindMissingWeekly(FirebaseFirestore db, String userId) throws Exception {
+        DocumentSnapshot weekly = Tasks.await(db.collection(WeeklyCheckin.COLLECTION)
+                .document(WeeklyCheckin.documentId(userId, WeeklyCheckin.weekStart(LocalDate.now()))).get());
+        if (weekly.exists()) return; // done
+
+        Context context = getApplicationContext();
+        Reminders.notify(context, Reminders.NOTIFICATION_WEEKLY,
+                context.getString(R.string.reminder_weekly_title),
+                context.getString(R.string.reminder_weekly_text),
+                new Intent(context, WeeklyCheckinActivity.class));
     }
 
     private void remindUnratedSessions(FirebaseFirestore db, String userId, String teamId) throws Exception {

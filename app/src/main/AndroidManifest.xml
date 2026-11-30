@@ -58,6 +58,7 @@
             android:name=".RegisterActivity"
             android:exported="false" />
         <activity android:name=".DailyReadinessActivity" android:exported="false" />
+        <activity android:name=".WeeklyCheckinActivity" android:exported="false" />
 
         <!-- Health Connect: explains what InPhase uses the health data for.
              Without this activity Health Connect shows no permission dialog. -->

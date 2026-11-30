@@ -50,6 +50,7 @@ import at.mci.inphase.health.status.Finding;
 import at.mci.inphase.health.status.StatusCalculator;
 import at.mci.inphase.health.status.StatusLevel;
 import at.mci.inphase.health.status.StatusResult;
+import at.mci.inphase.model.WeeklyCheckin;
 import at.mci.inphase.model.TrainingSession;
 
 /**
@@ -93,6 +94,10 @@ public class AthleteTodayFragment extends Fragment {
     private TextView tvDailyCheckinSubtitle;
     private FrameLayout boxCheckinStatus;
     private TextView tvCheckinCheckmark;
+    private MaterialCardView cardWeeklyCheckin;
+    private TextView tvWeeklyCheckinSubtitle;
+    private FrameLayout boxWeeklyStatus;
+    private TextView tvWeeklyCheckmark;
 
     private LinearLayout layoutTrainingsList;
     private LinearLayout layoutRatingsList;
@@ -134,6 +139,12 @@ public class AthleteTodayFragment extends Fragment {
         tvDailyCheckinSubtitle = view.findViewById(R.id.tvDailyCheckinSubtitle);
         boxCheckinStatus = view.findViewById(R.id.boxCheckinStatus);
         tvCheckinCheckmark = view.findViewById(R.id.tvCheckinCheckmark);
+        cardWeeklyCheckin = view.findViewById(R.id.cardWeeklyCheckin);
+        tvWeeklyCheckinSubtitle = view.findViewById(R.id.tvWeeklyCheckinSubtitle);
+        boxWeeklyStatus = view.findViewById(R.id.boxWeeklyStatus);
+        tvWeeklyCheckmark = view.findViewById(R.id.tvWeeklyCheckmark);
+        cardWeeklyCheckin.setOnClickListener(v ->
+                startActivity(new Intent(getActivity(), WeeklyCheckinActivity.class)));
 
         layoutTrainingsList = view.findViewById(R.id.layoutTrainingsList);
         layoutRatingsList = view.findViewById(R.id.layoutRatingsList);
@@ -238,6 +249,7 @@ public class AthleteTodayFragment extends Fragment {
         String userId = mAuth.getCurrentUser().getUid();
 
         checkReadinessForSelectedDate(userId);
+        checkWeeklyForSelectedDate(userId);
         if (currentTeamId != null) {
             loadTrainingsAndRatingsForSelectedDate(currentTeamId, userId);
         }
@@ -270,6 +282,25 @@ public class AthleteTodayFragment extends Fragment {
             else subtitle = getString(isToday ? R.string.checkin_pending_sub : R.string.checkin_missed_sub);
             showCheckinState(done, subtitle, isToday);
         });
+    }
+
+    /** The weekly questionnaire card is shown on the days of the current week. */
+    private void checkWeeklyForSelectedDate(String userId) {
+        LocalDate weekStart = WeeklyCheckin.weekStart(LocalDate.now());
+        if (!WeeklyCheckin.weekStart(selectedLocalDate()).equals(weekStart)) {
+            cardWeeklyCheckin.setVisibility(View.GONE);
+            return;
+        }
+        cardWeeklyCheckin.setVisibility(View.VISIBLE);
+        db.collection(WeeklyCheckin.COLLECTION).document(WeeklyCheckin.documentId(userId, weekStart)).get()
+                .addOnCompleteListener(task -> {
+                    if (!isAdded()) return;
+                    boolean done = task.isSuccessful() && task.getResult() != null && task.getResult().exists();
+                    tvWeeklyCheckinSubtitle.setText(done ? R.string.arss_card_done : R.string.arss_card_pending);
+                    cardWeeklyCheckin.setAlpha(done ? 0.85f : 1.0f);
+                    boxWeeklyStatus.setBackgroundResource(done ? R.drawable.bg_checkbox_done : R.drawable.bg_checkbox_pending);
+                    tvWeeklyCheckmark.setVisibility(done ? View.VISIBLE : View.GONE);
+                });
     }
 
     private void showCheckinState(boolean done, String subtitle, boolean clickable) {

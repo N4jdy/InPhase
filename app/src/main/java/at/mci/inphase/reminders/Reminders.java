@@ -19,9 +19,11 @@ import androidx.work.OneTimeWorkRequest;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.temporal.TemporalAdjusters;
 import java.util.concurrent.TimeUnit;
 
 import at.mci.inphase.R;
@@ -30,7 +32,8 @@ import at.mci.inphase.model.User;
 /**
  * Local reminders, scheduled on the device with WorkManager (no server needed):
  * athletes get one at 09:00 if today's check-in is missing and one at 20:00 if a session of
- * today is not rated yet; coaches get one at 18:00 if no session is planned for tomorrow.
+ * today is not rated yet, plus one on Monday at 18:00 if the weekly questionnaire is missing;
+ * coaches get one at 18:00 if no session is planned for tomorrow.
  * Each worker checks Firestore first, so nobody is reminded of something already done.
  */
 public final class Reminders {
@@ -40,14 +43,18 @@ public final class Reminders {
     static final String WORK_CHECKIN = "reminder_checkin";
     static final String WORK_RATING = "reminder_rating";
     static final String WORK_COACH_PLAN = "reminder_coach_plan";
+    static final String WORK_WEEKLY = "reminder_weekly";
 
     static final LocalTime CHECKIN_TIME = LocalTime.of(9, 0);
     static final LocalTime RATING_TIME = LocalTime.of(20, 0);
     static final LocalTime COACH_PLAN_TIME = LocalTime.of(18, 0);
+    static final DayOfWeek WEEKLY_DAY = DayOfWeek.MONDAY;
+    static final LocalTime WEEKLY_TIME = LocalTime.of(18, 0);
 
     static final int NOTIFICATION_CHECKIN = 101;
     static final int NOTIFICATION_RATING = 102;
     static final int NOTIFICATION_COACH_PLAN = 103;
+    static final int NOTIFICATION_WEEKLY = 104;
 
     private static final String PREFS = "inphase_reminders";
     private static final String KEY_ENABLED = "enabled";
@@ -97,6 +104,7 @@ public final class Reminders {
         if (User.ROLE_COACH.equals(role)) {
             wm.cancelUniqueWork(WORK_CHECKIN);
             wm.cancelUniqueWork(WORK_RATING);
+            wm.cancelUniqueWork(WORK_WEEKLY);
             enqueueDaily(wm, WORK_COACH_PLAN, COACH_PLAN_TIME, CoachReminderWorker.class, Data.EMPTY);
         } else if (User.ROLE_ATHLETE.equals(role)) {
             wm.cancelUniqueWork(WORK_COACH_PLAN);
@@ -104,6 +112,9 @@ public final class Reminders {
                     new Data.Builder().putString(AthleteReminderWorker.KEY_KIND, AthleteReminderWorker.KIND_CHECKIN).build());
             enqueueDaily(wm, WORK_RATING, RATING_TIME, AthleteReminderWorker.class,
                     new Data.Builder().putString(AthleteReminderWorker.KEY_KIND, AthleteReminderWorker.KIND_RATING).build());
+            enqueue(wm, WORK_WEEKLY, 7, delayUntil(WEEKLY_DAY, WEEKLY_TIME, LocalDateTime.now()),
+                    AthleteReminderWorker.class,
+                    new Data.Builder().putString(AthleteReminderWorker.KEY_KIND, AthleteReminderWorker.KIND_WEEKLY).build());
         }
     }
 
@@ -120,6 +131,9 @@ public final class Reminders {
         wm.enqueue(new OneTimeWorkRequest.Builder(AthleteReminderWorker.class)
                 .setInputData(new Data.Builder().putString(AthleteReminderWorker.KEY_KIND, AthleteReminderWorker.KIND_RATING).build())
                 .build());
+        wm.enqueue(new OneTimeWorkRequest.Builder(AthleteReminderWorker.class)
+                .setInputData(new Data.Builder().putString(AthleteReminderWorker.KEY_KIND, AthleteReminderWorker.KIND_WEEKLY).build())
+                .build());
         wm.enqueue(new OneTimeWorkRequest.Builder(CoachReminderWorker.class).build());
     }
 
@@ -129,13 +143,19 @@ public final class Reminders {
         wm.cancelUniqueWork(WORK_CHECKIN);
         wm.cancelUniqueWork(WORK_RATING);
         wm.cancelUniqueWork(WORK_COACH_PLAN);
+        wm.cancelUniqueWork(WORK_WEEKLY);
         NotificationManagerCompat.from(context).cancelAll();
     }
 
     private static void enqueueDaily(WorkManager wm, String name, LocalTime time,
                                      Class<? extends androidx.work.ListenableWorker> worker, Data input) {
-        PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(worker, 1, TimeUnit.DAYS)
-                .setInitialDelay(delayUntil(time, LocalDateTime.now()).toMillis(), TimeUnit.MILLISECONDS)
+        enqueue(wm, name, 1, delayUntil(time, LocalDateTime.now()), worker, input);
+    }
+
+    private static void enqueue(WorkManager wm, String name, int periodDays, Duration initialDelay,
+                                Class<? extends androidx.work.ListenableWorker> worker, Data input) {
+        PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(worker, periodDays, TimeUnit.DAYS)
+                .setInitialDelay(initialDelay.toMillis(), TimeUnit.MILLISECONDS)
                 .setInputData(input)
                 .build();
         wm.enqueueUniquePeriodicWork(name, ExistingPeriodicWorkPolicy.KEEP, request);
@@ -145,6 +165,13 @@ public final class Reminders {
     static Duration delayUntil(LocalTime time, LocalDateTime now) {
         LocalDateTime next = now.toLocalDate().atTime(time);
         if (!next.isAfter(now)) next = next.plusDays(1);
+        return Duration.between(now, next);
+    }
+
+    /** Time from [now] until the next [day] at [time] (this week if still ahead, otherwise next week). */
+    static Duration delayUntil(DayOfWeek day, LocalTime time, LocalDateTime now) {
+        LocalDateTime next = now.toLocalDate().with(TemporalAdjusters.nextOrSame(day)).atTime(time);
+        if (!next.isAfter(now)) next = next.plusWeeks(1);
         return Duration.between(now, next);
     }
 

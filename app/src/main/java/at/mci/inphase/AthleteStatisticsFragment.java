@@ -1,10 +1,14 @@
 package at.mci.inphase;
 
+import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,23 +23,35 @@ import androidx.fragment.app.Fragment;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.Locale;
 
 import at.mci.inphase.health.AthleteHistory;
+import at.mci.inphase.health.status.ArssEvaluator;
 import at.mci.inphase.health.status.DayInput;
+import at.mci.inphase.health.status.KebItem;
 import at.mci.inphase.health.status.StatusCalculator;
 import at.mci.inphase.health.status.StatusCalculator.SeriesPoint;
 import at.mci.inphase.health.status.StatusConfig;
 import at.mci.inphase.health.status.StatusLevel;
 import at.mci.inphase.health.status.VitalMetric;
+import at.mci.inphase.model.WeeklyCheckin;
+import at.mci.inphase.ui.ScaleRows;
 import at.mci.inphase.ui.TrendChartView;
 
 /**
  * Athlete tab 3: the last four weeks of HRV, resting heart rate, sleep, SRSS and training load,
+ * plus this week's ARSS scales vs. the previous four weeks,
  * each compared with her own 4-week average (same rules as the daily status).
  * Everything is computed on the device from her own data; nothing here is visible to the coach.
  */
@@ -49,6 +65,8 @@ public class AthleteStatisticsFragment extends Fragment {
     private TextView tvStatisticsError;
 
     private final StatusCalculator calculator = new StatusCalculator();
+    /** Bumped on every render, so a late ARSS answer never lands in a newer list. */
+    private int renderGeneration;
 
     @Nullable
     @Override
@@ -108,6 +126,116 @@ public class AthleteStatisticsFragment extends Fragment {
                 calculator.srssSeries(history, false, from, to),
                 0, config.kebYellowPoints, false, v -> fmt("%.1f", v));
         addLoadCard(calculator.loadSeries(history, from, to), config);
+        loadArssCard(++renderGeneration);
+    }
+
+    // ---------------------------------------------------------------- Weekly ARSS
+
+    /** Loads the weekly questionnaires and appends the ARSS card below the daily charts. */
+    private void loadArssCard(int generation) {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) return;
+        FirebaseFirestore.getInstance().collection(WeeklyCheckin.COLLECTION)
+                .whereEqualTo("userID", user.getUid())
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (!isAdded() || generation != renderGeneration) return;
+                    // weekStart -> scale scores, newest week first
+                    TreeMap<String, Map<KebItem, Double>> weeks = new TreeMap<>(Collections.reverseOrder());
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                        String weekStart = doc.getString("weekStart");
+                        Object items = doc.get("items");
+                        if (weekStart == null || !(items instanceof Map)) continue;
+                        Map<String, Number> answers = new HashMap<>();
+                        for (Map.Entry<?, ?> e : ((Map<?, ?>) items).entrySet()) {
+                            if (e.getValue() instanceof Number) answers.put(String.valueOf(e.getKey()), (Number) e.getValue());
+                        }
+                        weeks.put(weekStart, ArssEvaluator.scaleScores(answers));
+                    }
+                    addArssCard(weeks);
+                })
+                .addOnFailureListener(e -> Log.w(TAG, "Could not load weekly check-ins", e));
+    }
+
+    private void addArssCard(TreeMap<String, Map<KebItem, Double>> weeks) {
+        View card = LayoutInflater.from(requireContext()).inflate(R.layout.item_arss_card, layoutStatCards, false);
+        TextView chip = card.findViewById(R.id.tvArssChip);
+        LinearLayout rows = card.findViewById(R.id.layoutArssRows);
+        TextView hint = card.findViewById(R.id.tvArssHint);
+
+        String thisWeek = WeeklyCheckin.weekStart(LocalDate.now()).toString();
+        Map<KebItem, Double> current = weeks.get(thisWeek);
+        if (current == null || current.isEmpty()) {
+            card.findViewById(R.id.tvArssEmpty).setVisibility(View.VISIBLE);
+            View fill = card.findViewById(R.id.btnArssFill);
+            fill.setVisibility(View.VISIBLE);
+            fill.setOnClickListener(v -> startActivity(new Intent(requireContext(), WeeklyCheckinActivity.class)));
+            setChip(chip, StatusLevel.GREY, R.string.stats_chip_no_data);
+            layoutStatCards.addView(card);
+            return;
+        }
+
+        List<Map<KebItem, Double>> previous = new ArrayList<>(weeks.tailMap(thisWeek, false).values());
+        List<ArssEvaluator.ScaleResult> results = ArssEvaluator.compare(current, previous);
+        StatusLevel worst = StatusLevel.GREY;
+        boolean recoveryHeaderDone = false;
+        boolean stressHeaderDone = false;
+        for (ArssEvaluator.ScaleResult r : results) {
+            if (r.scale.isRecovery && !recoveryHeaderDone) {
+                ScaleRows.addHeading(rows, getString(R.string.arss_recovery_section), true);
+                recoveryHeaderDone = true;
+            } else if (!r.scale.isRecovery && !stressHeaderDone) {
+                ScaleRows.addHeading(rows, getString(R.string.arss_stress_section), !recoveryHeaderDone);
+                stressHeaderDone = true;
+            }
+            rows.addView(arssRow(rows, r));
+            if (r.level.ordinal() > worst.ordinal()) worst = r.level;
+        }
+        setChip(chip, worst, chipText(worst));
+        boolean anyBaseline = false;
+        for (ArssEvaluator.ScaleResult r : results) anyBaseline |= r.baseline != null;
+        if (!anyBaseline) hint.setText(R.string.arss_stats_no_baseline);
+        layoutStatCards.addView(card);
+    }
+
+    /** One line: coloured dot, scale name, this week's value and the previous average. */
+    private View arssRow(ViewGroup parent, ArssEvaluator.ScaleResult r) {
+        int dp = Math.round(getResources().getDisplayMetrics().density);
+        LinearLayout row = new LinearLayout(parent.getContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, 6 * dp, 0, 6 * dp);
+
+        View dot = new View(parent.getContext());
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(AthleteTodayFragment.statusColor(requireContext(), r.level));
+        dot.setBackground(circle);
+        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(10 * dp, 10 * dp);
+        dotParams.setMarginEnd(10 * dp);
+        row.addView(dot, dotParams);
+
+        TextView name = new TextView(parent.getContext());
+        name.setText(r.scale.label);
+        name.setTextSize(14);
+        name.setTextColor(requireContext().getColor(R.color.text_dark));
+        row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView value = new TextView(parent.getContext());
+        value.setText(getString(R.string.arss_stats_value, r.value));
+        value.setTextSize(15);
+        value.setTypeface(value.getTypeface(), Typeface.BOLD);
+        value.setTextColor(requireContext().getColor(R.color.text_dark));
+        row.addView(value);
+
+        TextView avg = new TextView(parent.getContext());
+        avg.setText(r.baseline == null ? "" : getString(R.string.arss_stats_vs, r.baseline));
+        avg.setTextSize(12);
+        avg.setTextColor(requireContext().getColor(R.color.text_light_gray));
+        avg.setGravity(Gravity.END);
+        avg.setMinWidth(64 * dp);
+        row.addView(avg);
+        return row;
     }
 
     private void addCard(@StringRes int title, @StringRes int hint, List<SeriesPoint> series,

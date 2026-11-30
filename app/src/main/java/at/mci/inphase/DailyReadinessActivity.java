@@ -33,7 +33,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import at.mci.inphase.ui.ToggleStyle;
+import at.mci.inphase.ui.ScaleRows;
 import at.mci.inphase.health.DailyStatusSync;
 import at.mci.inphase.health.HealthConnectManager;
 import at.mci.inphase.health.WearableDay;
@@ -113,42 +113,10 @@ public class DailyReadinessActivity extends AppCompatActivity {
 
     /** One row per SRSS item: label plus a 0-6 toggle group. */
     private void buildSrssItems(LinearLayout container) {
-        int dp = Math.round(getResources().getDisplayMetrics().density);
         for (KebItem item : KebItem.values()) {
-            TextView label = new TextView(this);
-            label.setText(item.label);
-            label.setTextSize(15);
-            label.setTypeface(label.getTypeface(), Typeface.BOLD);
-            label.setTextColor(getColor(R.color.text_dark));
-            label.setPadding(0, item.ordinal() == 0 ? 0 : 14 * dp, 0, 6 * dp);
-            container.addView(label);
-
-            MaterialButtonToggleGroup group = new MaterialButtonToggleGroup(this);
-            group.setSingleSelection(true);
-            group.setSelectionRequired(true);
-            for (int value = KebItem.MIN; value <= KebItem.MAX; value++) {
-                MaterialButton button = new MaterialButton(this, null,
-                        com.google.android.material.R.attr.materialButtonOutlinedStyle);
-                button.setId(View.generateViewId());
-                ToggleStyle.apply(button);
-                button.setText(String.valueOf(value));
-                button.setTag(value);
-                button.setMinWidth(0);
-                button.setMinimumWidth(0);
-                button.setPadding(0, 0, 0, 0);
-                group.addView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            }
-            container.addView(group, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            srssGroups.put(item, group);
+            srssGroups.put(item, ScaleRows.add(container, item.label, item.ordinal() == 0));
         }
-
-        TextView anchors = new TextView(this);
-        anchors.setText(R.string.srss_anchors);
-        anchors.setTextSize(12);
-        anchors.setTextColor(getColor(R.color.text_light_gray));
-        anchors.setPadding(0, 12 * dp, 0, 0);
-        container.addView(anchors);
+        ScaleRows.addNote(container, getString(R.string.srss_anchors));
     }
 
     /** If the athlete already checked in today, show her answers so she can correct them. */
@@ -162,11 +130,7 @@ public class DailyReadinessActivity extends AppCompatActivity {
                 for (Map.Entry<?, ?> e : ((Map<?, ?>) srss).entrySet()) {
                     MaterialButtonToggleGroup group = groupFor(String.valueOf(e.getKey()));
                     if (group == null || !(e.getValue() instanceof Number)) continue;
-                    int value = ((Number) e.getValue()).intValue();
-                    for (int i = 0; i < group.getChildCount(); i++) {
-                        View child = group.getChildAt(i);
-                        if (Integer.valueOf(value).equals(child.getTag())) group.check(child.getId());
-                    }
+                    ScaleRows.select(group, ((Number) e.getValue()).intValue());
                 }
             }
             String phase = doc.getString("menstrualCyclePhase");
@@ -272,15 +236,6 @@ public class DailyReadinessActivity extends AppCompatActivity {
         spCyclePhase.setAdapter(adapter);
     }
 
-    /** Selected value of an SRSS item, or null if nothing is selected. */
-    @Nullable
-    private Integer selectedValue(MaterialButtonToggleGroup group) {
-        int checkedId = group.getCheckedButtonId();
-        if (checkedId == View.NO_ID) return null;
-        Object tag = group.findViewById(checkedId).getTag();
-        return tag instanceof Integer ? (Integer) tag : null;
-    }
-
     private void submitDailyCheckin() {
         if (mAuth.getCurrentUser() == null) {
             Toast.makeText(this, "No user logged in.", Toast.LENGTH_SHORT).show();
@@ -289,7 +244,7 @@ public class DailyReadinessActivity extends AppCompatActivity {
 
         Map<String, Integer> srss = new HashMap<>();
         for (Map.Entry<KebItem, MaterialButtonToggleGroup> e : srssGroups.entrySet()) {
-            Integer value = selectedValue(e.getValue());
+            Integer value = ScaleRows.selected(e.getValue());
             if (value == null) {
                 Toast.makeText(this, R.string.srss_incomplete, Toast.LENGTH_LONG).show();
                 return;

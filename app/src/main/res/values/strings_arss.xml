@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Weekly Acute Recovery and Stress Scale (ARSS; German: AEB).
+        Kellmann, M. & Koelling, S. (2019). Recovery and Stress in Sport. Routledge.
+
+        TODO (Mira): replace the 32 placeholders below with the verbatim item texts from the manual,
+        in this exact order (4 items per scale, scales in KebItem order), then set
+        arss_items_verified to true. Do not paraphrase the items: the scale is only valid with the
+        original wording. Placeholders are shown with a warning banner in the app.
+    -->
+    <bool name="arss_items_verified">false</bool>
+
+    <string-array name="arss_items" translatable="false">
+        <!-- Physical Performance Capability -->
+        <item>[Physical Performance Capability · item 1]</item>
+        <item>[Physical Performance Capability · item 2]</item>
+        <item>[Physical Performance Capability · item 3]</item>
+        <item>[Physical Performance Capability · item 4]</item>
+        <!-- Mental Performance Capability -->
+        <item>[Mental Performance Capability · item 1]</item>
+        <item>[Mental Performance Capability · item 2]</item>
+        <item>[Mental Performance Capability · item 3]</item>
+        <item>[Mental Performance Capability · item 4]</item>
+        <!-- Emotional Balance -->
+        <item>[Emotional Balance · item 1]</item>
+        <item>[Emotional Balance · item 2]</item>
+        <item>[Emotional Balance · item 3]</item>
+        <item>[Emotional Balance · item 4]</item>
+        <!-- Overall Recovery -->
+        <item>[Overall Recovery · item 1]</item>
+        <item>[Overall Recovery · item 2]</item>
+        <item>[Overall Recovery · item 3]</item>
+        <item>[Overall Recovery · item 4]</item>
+        <!-- Muscular Stress -->
+        <item>[Muscular Stress · item 1]</item>
+        <item>[Muscular Stress · item 2]</item>
+        <item>[Muscular Stress · item 3]</item>
+        <item>[Muscular Stress · item 4]</item>
+        <!-- Lack of Activation -->
+        <item>[Lack of Activation · item 1]</item>
+        <item>[Lack of Activation · item 2]</item>
+        <item>[Lack of Activation · item 3]</item>
+        <item>[Lack of Activation · item 4]</item>
+        <!-- Emotional Imbalance -->
+        <item>[Emotional Imbalance · item 1]</item>
+        <item>[Emotional Imbalance · item 2]</item>
+        <item>[Emotional Imbalance · item 3]</item>
+        <item>[Emotional Imbalance · item 4]</item>
+        <!-- Overall Stress -->
+        <item>[Overall Stress · item 1]</item>
+        <item>[Overall Stress · item 2]</item>
+        <item>[Overall Stress · item 3]</item>
+        <item>[Overall Stress · item 4]</item>
+    </string-array>
+
+    <string name="arss_toolbar_title">Weekly check-in</string>
+    <string name="arss_title">Weekly recovery check</string>
+    <string name="arss_instruction">Rate how much each statement applies to you right now. Your answers stay private and are only compared with your own previous weeks.</string>
+    <string name="arss_recovery_section">Recovery</string>
+    <string name="arss_stress_section">Stress</string>
+    <string name="arss_placeholder_banner">Preview: the item texts are placeholders until the original ARSS wording is added.</string>
+    <string name="arss_incomplete">Please rate all 32 items.</string>
+    <string name="arss_saved">Weekly check-in saved!</string>
+    <string name="arss_save">Save weekly check-in</string>
+    <string name="arss_save_failed">Could not save: %1$s</string>
+
+    <string name="arss_card_title">Weekly check-in</string>
+    <string name="arss_card_pending">Not done this week • Tap to fill in</string>
+    <string name="arss_card_done">Done this week ✓ • Tap to change</string>
+
+    <string name="arss_stats_title">Weekly recovery and stress (ARSS)</string>
+    <string name="arss_stats_empty">No weekly check-in this week yet.</string>
+    <string name="arss_stats_hint">This week compared with your average of the previous 4 weeks. Only you can see this.</string>
+    <string name="arss_stats_no_baseline">Colours appear after two more weekly check-ins.</string>
+    <string name="arss_stats_value">%1$.1f</string>
+    <string name="arss_stats_vs">avg %1$.1f</string>
+    <string name="arss_stats_fill">Fill in</string>
+
+    <string name="reminder_weekly_title">Weekly check-in</string>
+    <string name="reminder_weekly_text">Take five minutes to rate how your week went.</string>
+</resources>
