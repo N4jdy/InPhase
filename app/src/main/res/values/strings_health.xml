@@ -169,4 +169,9 @@
     <string name="detail_reasons_none">No unusual values in the shared areas.</string>
     <string name="detail_no_sessions">No rated sessions yet.</string>
     <string name="detail_privacy_note">You only see what the athlete shares. Check-in answers, cycle data and raw wearable values are never visible to coaches.</string>
+
+    <!-- Coach: team tab -->
+    <string name="role_coach_label">Coach</string>
+    <string name="team_checked_in_today">Athlete · checked in today ✓</string>
+    <string name="team_no_checkin_today">Athlete · no check-in today</string>
 </resources>

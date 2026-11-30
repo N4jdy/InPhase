@@ -22,10 +22,15 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
+import at.mci.inphase.health.DailyStatus;
 import at.mci.inphase.model.AthleteStatusItem;
 import at.mci.inphase.model.TeamCodes;
 import at.mci.inphase.model.User;
@@ -108,7 +113,7 @@ public class CoachTeamFragment extends Fragment {
                     }
                 });
 
-                // Load members
+                // Load members, then mark who has checked in today (from dailyStatus, no check-in data)
                 db.collection("users")
                   .whereEqualTo("teamID", teamId)
                   .get()
@@ -120,7 +125,9 @@ public class CoachTeamFragment extends Fragment {
                               memberList.add(new AthleteStatusItem(user));
                           }
                       }
+                      sortMembers();
                       memberAdapter.notifyDataSetChanged();
+                      loadTodaysCheckins(teamId);
                   })
                   .addOnFailureListener(e -> {
                       if (getContext() != null) {
@@ -129,5 +136,39 @@ public class CoachTeamFragment extends Fragment {
                   });
             }
         });
+    }
+
+    private void loadTodaysCheckins(String teamId) {
+        db.collection("dailyStatus")
+                .whereEqualTo("teamID", teamId)
+                .whereEqualTo("date", LocalDate.now().toString())
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (!isAdded()) return;
+                    Map<String, DailyStatus> byUser = new HashMap<>();
+                    for (DocumentSnapshot doc : snapshot) {
+                        DailyStatus status = doc.toObject(DailyStatus.class);
+                        if (status != null && status.getUserID() != null) byUser.put(status.getUserID(), status);
+                    }
+                    for (AthleteStatusItem item : memberList) {
+                        item.setStatus(byUser.get(item.getAthlete().getUserID()));
+                    }
+                    sortMembers();
+                    memberAdapter.setCheckinsLoaded(true);
+                    memberAdapter.notifyDataSetChanged();
+                });
+    }
+
+    /** Coaches first, then athletes without today's check-in, then the rest; alphabetical within. */
+    private void sortMembers() {
+        memberList.sort(Comparator
+                .comparingInt((AthleteStatusItem item) -> rank(item))
+                .thenComparing(item -> item.getAthlete().getName() == null ? "" : item.getAthlete().getName(),
+                        String.CASE_INSENSITIVE_ORDER));
+    }
+
+    private static int rank(AthleteStatusItem item) {
+        if (User.ROLE_COACH.equals(item.getAthlete().getRole())) return 0;
+        return item.hasCheckedInToday() ? 2 : 1;
     }
 }
