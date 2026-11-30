@@ -119,4 +119,20 @@
     <string name="stats_load_title">Training load</string>
     <string name="stats_load_hint">Bars: RPE × minutes per day. Big number: last 7 days vs. last 28 days (from 1.3 yellow, from 1.5 red).</string>
     <string name="stats_load_ratio_format">load ratio · Ø per day: %1$s</string>
+
+    <!-- Settings: privacy -->
+    <string name="privacy_header">What your coach sees</string>
+    <string name="privacy_intro">Your coach always sees your overall status (green, yellow or red). For each area you decide how much detail goes with it. Private areas still count toward your overall status.</string>
+    <string name="privacy_option_shared">Details</string>
+    <string name="privacy_option_warning">Colour only</string>
+    <string name="privacy_option_private">Private</string>
+    <string name="privacy_desc_subjective">Your daily check-in (SRSS)</string>
+    <string name="privacy_desc_vital">HRV, resting heart rate and sleep</string>
+    <string name="privacy_desc_load">Training load from your session ratings. Your coach always sees the RPE you give for a session.</string>
+    <string name="privacy_explain_shared" formatted="false">Coach sees the colour and the reasons, e.g. \"HRV 12% below 4-week average\".</string>
+    <string name="privacy_explain_warning">Coach sees only the colour of this area, no values.</string>
+    <string name="privacy_explain_private">Coach sees nothing of this area.</string>
+    <string name="privacy_always_private">Never shared: your check-in answers, your cycle data and your raw wearable values.</string>
+    <string name="privacy_saved">Saved. Your coach sees the new setting from now on.</string>
+    <string name="privacy_save_failed">Could not save. Check your connection and try again.</string>
 </resources>
