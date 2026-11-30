@@ -4,6 +4,16 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- Health Connect (wearables package): read resting heart rate, HRV and sleep -->
+    <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE_VARIABILITY" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+
+    <queries>
+        <!-- Health Connect as an app (Android 13 and older) -->
+        <package android:name="com.google.android.apps.healthdata" />
+    </queries>
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -25,7 +35,7 @@
         <activity android:name=".TrainingDetailActivity" android:exported="false" />
         <activity android:name=".AthleteDetailActivity" android:exported="false" />
 
-        <!-- WelcomeActivity als Startbildschirm festlegen -->
+        <!-- WelcomeActivity is the launch screen -->
         <activity
             android:name=".WelcomeActivity"
             android:exported="true">
@@ -44,6 +54,29 @@
             android:name=".RegisterActivity"
             android:exported="false" />
         <activity android:name=".DailyReadinessActivity" android:exported="false" />
+
+        <!-- Health Connect: explains what InPhase uses the health data for.
+             Without this activity Health Connect shows no permission dialog. -->
+        <activity
+            android:name=".health.HealthPermissionsRationaleActivity"
+            android:exported="true">
+            <intent-filter>
+                <!-- Android 13 and older -->
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Android 14 and newer -->
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity=".health.HealthPermissionsRationaleActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
     </application>
 
 </manifest>
