@@ -46,7 +46,7 @@ public class AthleteMainActivity extends AppCompatActivity {
 
         tabAthleteToday.setOnClickListener(v -> selectTab(0, new AthleteTodayFragment()));
         tabAthleteCalendar.setOnClickListener(v -> selectTab(1, new AthleteCalendarFragment()));
-        tabAthleteTrends.setOnClickListener(v -> selectTab(2, new AthleteTrendsFragment()));
+        tabAthleteTrends.setOnClickListener(v -> selectTab(2, new AthleteStatisticsFragment()));
         tabAthleteProfile.setOnClickListener(v -> selectTab(3, new AthleteProfileFragment()));
     }
 

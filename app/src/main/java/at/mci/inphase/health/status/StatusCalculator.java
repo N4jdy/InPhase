@@ -187,6 +187,108 @@ public class StatusCalculator {
         return StatusLevel.GREY;
     }
 
+    // ---------------------------------------------------------------- Time series (statistics)
+
+    /** One day of a statistics chart: the raw value, the personal baseline and its colour. */
+    public static final class SeriesPoint {
+        public final LocalDate date;
+        @Nullable public final Double value;
+        /** Personal 4-week average the value is compared with; null while it is being built */
+        @Nullable public final Double baseline;
+        public final StatusLevel level;
+
+        SeriesPoint(LocalDate date, @Nullable Double value, @Nullable Double baseline, StatusLevel level) {
+            this.date = date;
+            this.value = value;
+            this.baseline = baseline;
+            this.level = level;
+        }
+    }
+
+    public StatusConfig config() {
+        return config;
+    }
+
+    /**
+     * Daily values of one vital sign. The colour is the same rule as in the status:
+     * 3-day average vs. the 28 days before it.
+     */
+    public List<SeriesPoint> vitalSeries(Collection<DayInput> history, VitalMetric metric, LocalDate from, LocalDate to) {
+        Map<LocalDate, DayInput> byDate = index(history);
+        ValueOf valueOf = d -> d.vital(metric);
+        List<SeriesPoint> points = new ArrayList<>();
+        for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
+            DayInput day = byDate.get(date);
+            Double value = day == null ? null : valueOf.get(day);
+            Double baseline = baselineMean(byDate, date, config.vitalAverageDays, valueOf);
+            Double recent = windowMean(byDate, date, config.vitalAverageDays, valueOf);
+            StatusLevel level = StatusLevel.GREY;
+            if (value != null && baseline != null && recent != null && baseline > 0) {
+                level = byThreshold(metric.relativeWorse(recent, baseline), config.vitalYellow, config.vitalRed);
+            }
+            points.add(new SeriesPoint(date, value, baseline, level));
+        }
+        return points;
+    }
+
+    /**
+     * Daily mean of the four SRSS recovery items ([recovery] = true) or the four stress items.
+     * Coloured by how many points that mean is less favourable than usual (1 = yellow, 2 = red).
+     */
+    public List<SeriesPoint> srssSeries(Collection<DayInput> history, boolean recovery, LocalDate from, LocalDate to) {
+        Map<LocalDate, DayInput> byDate = index(history);
+        ValueOf valueOf = d -> {
+            double sum = 0;
+            int n = 0;
+            for (Map.Entry<KebItem, Integer> e : d.keb.entrySet()) {
+                if (e.getKey().isRecovery != recovery || e.getValue() == null) continue;
+                sum += e.getValue();
+                n++;
+            }
+            return n == 0 ? null : sum / n;
+        };
+        List<SeriesPoint> points = new ArrayList<>();
+        for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
+            DayInput day = byDate.get(date);
+            Double value = day == null ? null : valueOf.get(day);
+            Double baseline = baselineMean(byDate, date, 1, valueOf);
+            StatusLevel level = StatusLevel.GREY;
+            if (value != null && baseline != null) {
+                double worse = recovery ? baseline - value : value - baseline;
+                level = byThreshold(worse, config.kebYellowPoints, config.kebRedPoints);
+            }
+            points.add(new SeriesPoint(date, value, baseline, level));
+        }
+        return points;
+    }
+
+    /** Daily load (RPE × minutes) with the 28-day daily average; coloured by the load ratio of that day. */
+    public List<SeriesPoint> loadSeries(Collection<DayInput> history, LocalDate from, LocalDate to) {
+        Map<LocalDate, DayInput> byDate = index(history);
+        List<SeriesPoint> points = new ArrayList<>();
+        for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
+            DayInput day = byDate.get(date);
+            Double value = day == null ? null : day.load;
+            double chronicSum = 0;
+            int knownDays = 0;
+            for (int i = 0; i < config.loadChronicDays; i++) {
+                DayInput d = byDate.get(date.minusDays(i));
+                if (d == null || d.load == null) continue;
+                knownDays++;
+                chronicSum += d.load;
+            }
+            Double baseline = knownDays >= config.minBaselineValues ? chronicSum / config.loadChronicDays : null;
+            points.add(new SeriesPoint(date, value, baseline, load(byDate, date).level));
+        }
+        return points;
+    }
+
+    private static Map<LocalDate, DayInput> index(Collection<DayInput> history) {
+        Map<LocalDate, DayInput> byDate = new HashMap<>();
+        for (DayInput d : history) byDate.put(d.date, d);
+        return byDate;
+    }
+
     // ---------------------------------------------------------------- Helpers
 
     interface ValueOf {

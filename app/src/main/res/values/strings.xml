@@ -39,8 +39,6 @@
     <string name="no_trainings_scheduled">No sessions scheduled for this day.</string>
 
     <!-- Trends Screen -->
-    <string name="trends_title">Trends &amp; Analysis</string>
-    <string name="trends_subtitle">Recovery &amp; load over time</string>
     <string name="kpi_avg_readiness">Avg. readiness</string>
     <string name="kpi_trainings_count">Sessions</string>
     <string name="kpi_avg_rpe">Avg. RPE</string>
