@@ -77,7 +77,7 @@ public class CoachProfileFragment extends Fragment {
         btnLogout.setOnClickListener(v -> {
             mAuth.signOut();
             if (getContext() != null) {
-                Toast.makeText(getContext(), "Erfolgreich abgemeldet ✓", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), "Logged out ✓", Toast.LENGTH_SHORT).show();
             }
             Intent intent = new Intent(getActivity(), WelcomeActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -184,7 +184,7 @@ public class CoachProfileFragment extends Fragment {
         String weightStr = etProfileWeight.getText().toString().trim();
 
         if (TextUtils.isEmpty(name)) {
-            Toast.makeText(getContext(), "Name darf nicht leer sein", Toast.LENGTH_SHORT).show();
+            Toast.makeText(getContext(), "Name must not be empty", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -202,14 +202,14 @@ public class CoachProfileFragment extends Fragment {
                 )
                 .addOnSuccessListener(aVoid -> {
                     if (getContext() != null) {
-                        Toast.makeText(getContext(), "Profil aktualisiert!", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(getContext(), "Profile updated!", Toast.LENGTH_SHORT).show();
                         btnProfileSave.setEnabled(true);
                         loadUserProfile();
                     }
                 })
                 .addOnFailureListener(e -> {
                     if (getContext() != null) {
-                        Toast.makeText(getContext(), "Fehler: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                        Toast.makeText(getContext(), "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                         btnProfileSave.setEnabled(true);
                     }
                 });

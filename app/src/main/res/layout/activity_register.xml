@@ -15,7 +15,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Registrierung"
+            android:text="Sign up"
             android:textSize="32sp"
             android:textStyle="bold"
             android:textColor="?attr/colorPrimary"
@@ -24,7 +24,7 @@
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Vollständiger Name"
+            android:hint="Full name"
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             app:boxCornerRadiusTopStart="12dp"
             app:boxCornerRadiusTopEnd="12dp"
@@ -41,7 +41,7 @@
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="E-Mail-Adresse"
+            android:hint="Email address"
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             app:boxCornerRadiusTopStart="12dp"
             app:boxCornerRadiusTopEnd="12dp"
@@ -58,7 +58,7 @@
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Passwort (mind. 6 Zeichen)"
+            android:hint="Password (min. 6 characters)"
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             app:passwordToggleEnabled="true"
             app:boxCornerRadiusTopStart="12dp"
@@ -76,7 +76,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Deine Rolle:"
+            android:text="Your role:"
             android:textColor="@color/text_light_gray"
             android:textStyle="bold"
             android:layout_marginBottom="8dp"/>
@@ -92,7 +92,7 @@
                 android:id="@+id/rbAthlete"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Athletin"
+                android:text="Athlete"
                 android:checked="true"
                 android:layout_marginEnd="24dp"/>
 
@@ -103,12 +103,12 @@
                 android:text="Coach"/>
         </RadioGroup>
 
-        <!-- Für Athletinnen -->
+        <!-- For athletes -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilTeamCode"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Team Einladungscode"
+            android:hint="Team invite code"
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             app:boxCornerRadiusTopStart="12dp"
             app:boxCornerRadiusTopEnd="12dp"
@@ -122,12 +122,12 @@
                 android:inputType="text"/>
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Für Coaches -->
+        <!-- For coaches -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilTeamName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Name des neuen Teams"
+            android:hint="Name of the new team"
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:visibility="gone"
             app:boxCornerRadiusTopStart="12dp"
@@ -146,7 +146,7 @@
             android:id="@+id/btnRegister"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:text="Registrieren"
+            android:text="Sign up"
             android:textSize="16sp"
             app:cornerRadius="12dp"/>
 
@@ -155,7 +155,7 @@
             style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Zurück zum Login"
+            android:text="Back to login"
             android:textColor="?attr/colorPrimary"
             android:layout_marginTop="8dp"/>
 

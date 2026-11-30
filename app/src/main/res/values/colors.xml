@@ -3,7 +3,7 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <!-- Neues Theme: Waldgrün & Pastellgrün -->
+    <!-- New theme: forest green & pastel green -->
     <color name="forest_green">#2D6A4F</color>
     <color name="forest_green_dark">#1B4332</color>
     <color name="mint_primary">#52B788</color>
@@ -16,7 +16,7 @@
     <color name="text_dark">#212529</color>
     <color name="text_light_gray">#6C757D</color>
     <color name="error_color">#E63946</color>
-    <!-- Trainingstyp Farben -->
+    <!-- Session type colors -->
     <color name="type_team_training">#2D6A4F</color>
     <color name="type_match">#E63946</color>
     <color name="type_gym">#F4A261</color>

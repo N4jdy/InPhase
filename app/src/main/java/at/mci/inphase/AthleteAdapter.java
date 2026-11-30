@@ -18,8 +18,8 @@ import at.mci.inphase.model.AthleteStatusItem;
 import at.mci.inphase.model.User;
 
 /**
- * Adapter zur Darstellung der Athleten-Liste auf dem Trainer-Dashboard (CoachDashboardFragment).
- * Zeigt den Namen, die Initialen im runden Avatar-Badge mit Ampelpunkt, den Readiness-Score-Pill und Schlaf-/Warnung-Infos.
+ * Adapter for the athlete list on the coach dashboard (CoachDashboardFragment).
+ * Shows the name, initials in a round avatar badge with a status dot, the readiness score pill and sleep/warning info.
  */
 public class AthleteAdapter extends RecyclerView.Adapter<AthleteAdapter.ViewHolder> {
 
@@ -48,7 +48,7 @@ public class AthleteAdapter extends RecyclerView.Adapter<AthleteAdapter.ViewHold
         User athlete = item.getAthlete();
         Context context = holder.itemView.getContext();
 
-        String name = athlete != null ? athlete.getName() : "Athlet";
+        String name = athlete != null ? athlete.getName() : "Athlete";
         holder.tvAthleteName.setText(name);
         holder.tvAthleteInitials.setText(getInitials(name));
 
@@ -62,28 +62,28 @@ public class AthleteAdapter extends RecyclerView.Adapter<AthleteAdapter.ViewHold
                 holder.tvReadinessScore.setBackgroundResource(R.drawable.bg_score_pill_green);
                 holder.tvReadinessScore.setTextColor(Color.parseColor("#2D6A4F"));
                 holder.tvAthleteStatusSub.setText(context.getString(R.string.status_recovered));
-                holder.tvSleepSub.setText(String.format(Locale.getDefault(), "Schlaf: %.1fh", 7.5 + (score % 15) / 10.0));
+                holder.tvSleepSub.setText(String.format(Locale.getDefault(), "Sleep: %.1f h", 7.5 + (score % 15) / 10.0));
                 holder.tvWarningBadge.setVisibility(View.GONE);
             } else if ("Yellow".equals(trafficLight)) {
                 holder.imgStatusDot.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#FFB300")));
                 holder.tvReadinessScore.setBackgroundResource(R.drawable.bg_score_pill_yellow);
                 holder.tvReadinessScore.setTextColor(Color.parseColor("#B78103"));
                 holder.tvAthleteStatusSub.setText(context.getString(R.string.status_moderate));
-                holder.tvSleepSub.setText(String.format(Locale.getDefault(), "Schlaf: %.1fh", 6.0 + (score % 10) / 10.0));
+                holder.tvSleepSub.setText(String.format(Locale.getDefault(), "Sleep: %.1f h", 6.0 + (score % 10) / 10.0));
                 holder.tvWarningBadge.setVisibility(View.VISIBLE);
             } else if ("Red".equals(trafficLight)) {
                 holder.imgStatusDot.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#E53935")));
                 holder.tvReadinessScore.setBackgroundResource(R.drawable.bg_score_pill_red);
                 holder.tvReadinessScore.setTextColor(Color.parseColor("#C62828"));
                 holder.tvAthleteStatusSub.setText(context.getString(R.string.status_low));
-                holder.tvSleepSub.setText(String.format(Locale.getDefault(), "Schlaf: %.1fh", 5.0 + (score % 10) / 10.0));
+                holder.tvSleepSub.setText(String.format(Locale.getDefault(), "Sleep: %.1f h", 5.0 + (score % 10) / 10.0));
                 holder.tvWarningBadge.setVisibility(View.VISIBLE);
             } else {
                 holder.imgStatusDot.setBackgroundTintList(ColorStateList.valueOf(Color.LTGRAY));
                 holder.tvReadinessScore.setBackgroundResource(R.drawable.bg_score_pill_yellow);
                 holder.tvReadinessScore.setTextColor(Color.DKGRAY);
                 holder.tvAthleteStatusSub.setText(context.getString(R.string.status_checkin_done));
-                holder.tvSleepSub.setText("Erfasst");
+                holder.tvSleepSub.setText("Logged");
                 holder.tvWarningBadge.setVisibility(View.GONE);
             }
         } else {
@@ -92,7 +92,7 @@ public class AthleteAdapter extends RecyclerView.Adapter<AthleteAdapter.ViewHold
             holder.tvReadinessScore.setBackgroundResource(R.drawable.bg_score_pill_yellow);
             holder.tvReadinessScore.setTextColor(Color.GRAY);
             holder.tvAthleteStatusSub.setText(context.getString(R.string.status_checkin_pending));
-            holder.tvSleepSub.setText("Ausstehend");
+            holder.tvSleepSub.setText("Pending");
             holder.tvWarningBadge.setVisibility(View.GONE);
         }
 
@@ -104,7 +104,7 @@ public class AthleteAdapter extends RecyclerView.Adapter<AthleteAdapter.ViewHold
     }
 
     /**
-     * Erstellt die Initialen (z.B. "Leon Goretzka" -> "LG") für den runden Avatar-Badge.
+     * Builds the initials (e.g. "Leon Goretzka" -> "LG") for the round avatar badge.
      */
     private String getInitials(String name) {
         if (name == null || name.trim().isEmpty()) return "?";

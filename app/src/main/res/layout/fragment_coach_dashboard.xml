@@ -107,7 +107,7 @@
                     app:layout_constraintEnd_toStartOf="@id/layoutProgressRing"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/lblCoachPrognosisHeader"
-                    tools:text="8 / 10 Athleten erfasst" />
+                    tools:text="8 / 10 athletes checked in" />
 
                 <TextView
                     android:id="@+id/tvTeamReadinessSubtext"
@@ -120,7 +120,7 @@
                     app:layout_constraintEnd_toStartOf="@id/layoutProgressRing"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/tvTeamReadinessStatus"
-                    tools:text="Ø Readiness: 82% • 6 Grün, 2 Gelb" />
+                    tools:text="Avg. readiness: 82% • 6 green, 2 yellow" />
 
                 <!-- Readiness Gauge Ring Frame -->
                 <FrameLayout
@@ -158,7 +158,7 @@
             </androidx.constraintlayout.widget.ConstraintLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- STATUS FILTER ROW HEADER ("STATUS FILTERN" + "Alle anzeigen") -->
+        <!-- STATUS FILTER ROW HEADER ("FILTER BY STATUS" + "Show all") -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -186,7 +186,7 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- HORIZONTAL CHIP FILTER BAR (Alle 8, 6 Bereit, 2 Eingeschränkt, 0 Pause) -->
+        <!-- HORIZONTAL CHIP FILTER BAR (All 8, 6 Ready, 2 Limited, 0 Rest) -->
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -201,7 +201,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <!-- Chip 1: Alle -->
+                <!-- Chip 1: All -->
                 <LinearLayout
                     android:id="@+id/chipFilterAll"
                     android:layout_width="wrap_content"
@@ -236,7 +236,7 @@
                         tools:text="8" />
                 </LinearLayout>
 
-                <!-- Chip 2: Bereit (Grün) -->
+                <!-- Chip 2: Ready (green) -->
                 <LinearLayout
                     android:id="@+id/chipFilterGreen"
                     android:layout_width="wrap_content"
@@ -263,10 +263,10 @@
                         android:textColor="#334155"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        tools:text="6 Bereit" />
+                        tools:text="6 Ready" />
                 </LinearLayout>
 
-                <!-- Chip 3: Eingeschränkt (Gelb/Orange) -->
+                <!-- Chip 3: Limited (yellow/orange) -->
                 <LinearLayout
                     android:id="@+id/chipFilterYellow"
                     android:layout_width="wrap_content"
@@ -293,10 +293,10 @@
                         android:textColor="#334155"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        tools:text="2 Eingeschränkt" />
+                        tools:text="2 Limited" />
                 </LinearLayout>
 
-                <!-- Chip 4: Pause (Rot) -->
+                <!-- Chip 4: Rest (red) -->
                 <LinearLayout
                     android:id="@+id/chipFilterRed"
                     android:layout_width="wrap_content"
@@ -322,13 +322,13 @@
                         android:textColor="#334155"
                         android:textSize="13sp"
                         android:textStyle="bold"
-                        tools:text="0 Pause" />
+                        tools:text="0 Rest" />
                 </LinearLayout>
 
             </LinearLayout>
         </HorizontalScrollView>
 
-        <!-- ATHLETEN STATUS SECTION HEADER -->
+        <!-- ATHLETE STATUS SECTION HEADER -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -357,17 +357,17 @@
                 android:textColor="@color/forest_green_dark"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                tools:text="8 angezeigt" />
+                tools:text="8 shown" />
         </LinearLayout>
 
-        <!-- ATHLETEN LIST RECYCLER VIEW -->
+        <!-- ATHLETE LIST RECYCLER VIEW -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvAthletes"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:nestedScrollingEnabled="false" />
 
-        <!-- PENDING CHECK-INS CARD (Ausstehende Einträge & Erinnerungs-Button) -->
+        <!-- PENDING CHECK-INS CARD (pending entries & reminder button) -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardPendingCheckins"
             android:layout_width="match_parent"
@@ -415,7 +415,7 @@
                     android:layout_weight="1"
                     android:textColor="@color/text_dark"
                     android:textSize="14sp"
-                    tools:text="2 Einträge stehen heute noch aus" />
+                    tools:text="2 entries still pending today" />
 
                 <!-- Remind Button -->
                 <com.google.android.material.button.MaterialButton

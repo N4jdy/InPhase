@@ -7,11 +7,11 @@ public class Workload {
     private String workloadID;
     private String sessionID;
     private String userID;
-    private int rpeScore; // Skala 1-10
-    private int duration; // Dauer in Minuten
-    private int workload; // Berechnet: rpeScore * duration
+    private int rpeScore; // Scale 1-10
+    private int duration; // Duration in minutes
+    private int workload; // Computed: rpeScore * duration
 
-    // Leerer Konstruktor für Firebase
+    // Empty constructor for Firebase
     public Workload() {
     }
 
@@ -21,10 +21,10 @@ public class Workload {
         this.userID = userID;
         this.rpeScore = rpeScore;
         this.duration = duration;
-        this.workload = rpeScore * duration; // Automatische Berechnung
+        this.workload = rpeScore * duration; // Computed automatically
     }
 
-    // Getter und Setter
+    // Getters and setters
     public String getWorkloadID() { return workloadID; }
     public void setWorkloadID(String workloadID) { this.workloadID = workloadID; }
 

@@ -45,7 +45,7 @@ public class LoginActivity extends AppCompatActivity {
         String password = etPassword.getText().toString().trim();
 
         if (TextUtils.isEmpty(email) || TextUtils.isEmpty(password)) {
-            Toast.makeText(this, "Bitte E-Mail und Passwort eingeben.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Please enter email and password.", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -57,11 +57,11 @@ public class LoginActivity extends AppCompatActivity {
             btnLogin.setEnabled(true);
 
             if (task.isSuccessful()) {
-                Toast.makeText(LoginActivity.this, "Erfolgreich angemeldet!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(LoginActivity.this, "Logged in!", Toast.LENGTH_SHORT).show();
                 goToMainActivity();
             } else {
-                String error = task.getException() != null ? task.getException().getMessage() : "Anmeldung fehlgeschlagen";
-                Toast.makeText(LoginActivity.this, "Fehler: " + error, Toast.LENGTH_LONG).show();
+                String error = task.getException() != null ? task.getException().getMessage() : "Login failed";
+                Toast.makeText(LoginActivity.this, "Error: " + error, Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -87,7 +87,7 @@ public class LoginActivity extends AppCompatActivity {
                     startActivity(intent);
                     finish();
                 } else {
-                    Toast.makeText(LoginActivity.this, "Benutzerdaten konnten nicht geladen werden", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(LoginActivity.this, "Could not load user data", Toast.LENGTH_SHORT).show();
                     mAuth.signOut();
                 }
             });

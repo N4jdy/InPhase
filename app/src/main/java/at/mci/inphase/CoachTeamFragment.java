@@ -64,11 +64,11 @@ public class CoachTeamFragment extends Fragment {
 
         btnCopyCode.setOnClickListener(v -> {
             String code = tvTeamInviteCode.getText().toString();
-            if (!"LÄDT...".equals(code) && !"Nicht gefunden".equals(code)) {
+            if (!"LOADING...".equals(code) && !"Not found".equals(code)) {
                 ClipboardManager clipboard = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
                 ClipData clip = ClipData.newPlainText("Team Code", code);
                 clipboard.setPrimaryClip(clip);
-                Toast.makeText(getContext(), "Code kopiert! ✓", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), "Code copied! ✓", Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -86,15 +86,15 @@ public class CoachTeamFragment extends Fragment {
             String teamId = coachDoc.getString("teamID");
 
             if (teamId != null) {
-                // Lade Team Code
+                // Load team code
                 db.collection("teams").document(teamId).get().addOnSuccessListener(teamDoc -> {
                     if (teamDoc.exists()) {
                         String code = teamDoc.getString("inviteCode");
-                        tvTeamInviteCode.setText(Objects.requireNonNullElse(code, "Nicht gefunden"));
+                        tvTeamInviteCode.setText(Objects.requireNonNullElse(code, "Not found"));
                     }
                 });
 
-                // Lade Mitglieder
+                // Load members
                 db.collection("users")
                   .whereEqualTo("teamID", teamId)
                   .get()
@@ -110,7 +110,7 @@ public class CoachTeamFragment extends Fragment {
                   })
                   .addOnFailureListener(e -> {
                       if (getContext() != null) {
-                          Toast.makeText(getContext(), "Fehler: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                          Toast.makeText(getContext(), "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                       }
                   });
             }

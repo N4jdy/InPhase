@@ -17,13 +17,13 @@
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             app:navigationIcon="@drawable/ic_back_circle"
-            app:title="Neue Einheit anlegen" />
+            app:title="New session" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Titel der Einheit (z.B. Taktiktraining)"
+        android:hint="Session title (e.g. tactics training)"
         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
         app:boxCornerRadiusTopStart="12dp"
         app:boxCornerRadiusTopEnd="12dp"
@@ -39,7 +39,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Trainingstyp:"
+        android:text="Session type:"
         android:layout_marginBottom="8dp"/>
 
     <Spinner
@@ -59,7 +59,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Datum wählen"
+            android:text="Pick date"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_marginEnd="8dp"/>
             
@@ -69,14 +69,14 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:text="Uhrzeit wählen"/>
+            android:text="Pick time"/>
     </LinearLayout>
     
     <TextView
         android:id="@+id/tvSelectedDateTime"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Noch kein Datum/Zeit ausgewählt"
+        android:text="No date/time selected yet"
         android:textStyle="italic"
         android:layout_marginBottom="24dp"
         android:gravity="center"/>
@@ -84,7 +84,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Wiederholung:"
+        android:text="Repeat:"
         android:layout_marginBottom="8dp"/>
 
     <LinearLayout
@@ -105,14 +105,14 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:inputType="number"
-            android:hint="Anzahl (z.B. 4)"
+            android:hint="Count (e.g. 4)"
             android:visibility="gone"/>
     </LinearLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Notizen (optional)"
+        android:hint="Notes (optional)"
         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
         app:boxCornerRadiusTopStart="12dp"
         app:boxCornerRadiusTopEnd="12dp"
@@ -131,7 +131,7 @@
         android:id="@+id/btnSaveTraining"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:text="Einheit speichern"
+        android:text="Save session"
         android:textSize="16sp"
         app:cornerRadius="12dp"/>
 

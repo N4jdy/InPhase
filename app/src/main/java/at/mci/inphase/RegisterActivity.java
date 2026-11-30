@@ -52,7 +52,7 @@ public class RegisterActivity extends AppCompatActivity {
         Button btnBackToLogin = findViewById(R.id.btnBackToLogin);
         progressBar = findViewById(R.id.progressBar);
 
-        // Dynamische Eingabefelder je nach Rolle umschalten
+        // Switch input fields depending on the role
         rgRole.setOnCheckedChangeListener((group, checkedId) -> {
             if (checkedId == R.id.rbCoach) {
                 tilTeamName.setVisibility(View.VISIBLE);
@@ -74,12 +74,12 @@ public class RegisterActivity extends AppCompatActivity {
         boolean isCoach = rbCoach.isChecked();
 
         if (TextUtils.isEmpty(name) || TextUtils.isEmpty(email) || TextUtils.isEmpty(password)) {
-            Toast.makeText(this, "Bitte fülle alle Pflichtfelder aus.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Please fill in all required fields.", Toast.LENGTH_SHORT).show();
             return;
         }
 
         if (password.length() < 6) {
-            Toast.makeText(this, "Passwort muss mind. 6 Zeichen lang sein.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Password must be at least 6 characters.", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -89,7 +89,7 @@ public class RegisterActivity extends AppCompatActivity {
         if (isCoach) {
             String teamName = etTeamName.getText().toString().trim();
             if (TextUtils.isEmpty(teamName)) {
-                Toast.makeText(this, "Bitte gib einen Teamnamen an.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Please enter a team name.", Toast.LENGTH_SHORT).show();
                 progressBar.setVisibility(View.GONE);
                 btnRegister.setEnabled(true);
                 return;
@@ -98,7 +98,7 @@ public class RegisterActivity extends AppCompatActivity {
         } else {
             String teamCode = etTeamCode.getText().toString().trim();
             if (TextUtils.isEmpty(teamCode)) {
-                Toast.makeText(this, "Bitte gib den Team-Code ein.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Please enter the team code.", Toast.LENGTH_SHORT).show();
                 progressBar.setVisibility(View.GONE);
                 btnRegister.setEnabled(true);
                 return;
@@ -110,7 +110,7 @@ public class RegisterActivity extends AppCompatActivity {
     private void registerCoachWithNewTeam(String name, String email, String password, String teamName) {
         mAuth.createUserWithEmailAndPassword(email, password).addOnCompleteListener(task -> {
             if (!task.isSuccessful() || task.getResult() == null || task.getResult().getUser() == null) {
-                showError(task.getException() != null ? task.getException().getMessage() : "Registrierung fehlgeschlagen");
+                showError(task.getException() != null ? task.getException().getMessage() : "Sign-up failed");
                 return;
             }
 
@@ -129,10 +129,10 @@ public class RegisterActivity extends AppCompatActivity {
     }
 
     private void registerAthleteWithTeamCode(String name, String email, String password, String teamCode) {
-        // Prüfen, ob der Team-Code existiert
+        // Check whether the team code exists
         db.collection("teams").whereEqualTo("inviteCode", teamCode).get().addOnCompleteListener(task -> {
             if (!task.isSuccessful() || task.getResult() == null || task.getResult().isEmpty()) {
-                showError("Ungültiger Team-Code.");
+                showError("Invalid team code.");
                 return;
             }
 
@@ -140,7 +140,7 @@ public class RegisterActivity extends AppCompatActivity {
 
             mAuth.createUserWithEmailAndPassword(email, password).addOnCompleteListener(authTask -> {
                 if (!authTask.isSuccessful() || authTask.getResult() == null || authTask.getResult().getUser() == null) {
-                    showError(authTask.getException() != null ? authTask.getException().getMessage() : "Registrierung fehlgeschlagen");
+                    showError(authTask.getException() != null ? authTask.getException().getMessage() : "Sign-up failed");
                     return;
                 }
 
@@ -154,8 +154,8 @@ public class RegisterActivity extends AppCompatActivity {
     private void saveUserAndFinish(User user) {
         db.collection("users").document(user.getUserID()).set(user).addOnSuccessListener(aVoid -> {
             progressBar.setVisibility(View.GONE);
-            Toast.makeText(RegisterActivity.this, "Erfolgreich registriert!", Toast.LENGTH_SHORT).show();
-            // Weiterleitung zur entsprechenden Rolle
+            Toast.makeText(RegisterActivity.this, "Signed up!", Toast.LENGTH_SHORT).show();
+            // Route to the matching role
             Intent intent;
             if ("Coach".equals(user.getRole())) {
                 intent = new Intent(RegisterActivity.this, CoachMainActivity.class);
@@ -170,6 +170,6 @@ public class RegisterActivity extends AppCompatActivity {
     private void showError(String message) {
         progressBar.setVisibility(View.GONE);
         btnRegister.setEnabled(true);
-        Toast.makeText(this, "Fehler: " + message, Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "Error: " + message, Toast.LENGTH_LONG).show();
     }
 }

@@ -72,7 +72,7 @@ public class AthleteDetailActivity extends AppCompatActivity {
         if (athleteName != null && !athleteName.isEmpty()) {
             tvAthleteDetailName.setText(athleteName);
             tvDetailInitials.setText(getInitials(athleteName));
-            tvDetailSub.setText("Athletin • InPhase Team");
+            tvDetailSub.setText("Athlete • InPhase Team");
         }
 
         RecyclerView rvAthleteReadiness = findViewById(R.id.rvAthleteReadiness);
@@ -122,7 +122,7 @@ public class AthleteDetailActivity extends AppCompatActivity {
     private void loadAthleteData() {
         if (athleteId == null) return;
 
-        // 1. Readiness abrufen
+        // 1. Load readiness
         db.collection("readiness").whereEqualTo("userID", athleteId)
           .get()
           .addOnSuccessListener(queryDocumentSnapshots -> {
@@ -147,9 +147,9 @@ public class AthleteDetailActivity extends AppCompatActivity {
               trendAdapter.notifyDataSetChanged();
               updateReadinessKpisAndChart(dateMap);
           })
-          .addOnFailureListener(e -> Toast.makeText(this, "Fehler Readiness: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+          .addOnFailureListener(e -> Toast.makeText(this, "Readiness error: " + e.getMessage(), Toast.LENGTH_SHORT).show());
 
-        // 2. Workloads abrufen
+        // 2. Load workloads
         db.collection("workloads").whereEqualTo("userID", athleteId)
           .get()
           .addOnSuccessListener(queryDocumentSnapshots -> {
@@ -173,7 +173,7 @@ public class AthleteDetailActivity extends AppCompatActivity {
                   tvDetailKpiRpe.setText("--");
               }
           })
-          .addOnFailureListener(e -> Toast.makeText(this, "Fehler Workloads: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+          .addOnFailureListener(e -> Toast.makeText(this, "Workload error: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 
     private void updateReadinessKpisAndChart(Map<String, DailyReadiness> dateMap) {
@@ -187,7 +187,7 @@ public class AthleteDetailActivity extends AppCompatActivity {
             tvDetailKpiReadiness.setText("--");
         }
 
-        // Binde 7-Tage Wochen-Balkendiagramm (Montag bis Sonntag der aktuellen Woche)
+        // Bind the 7-day bar chart (Monday to Sunday of the current week)
         Calendar cal = Calendar.getInstance();
         cal.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY);
 

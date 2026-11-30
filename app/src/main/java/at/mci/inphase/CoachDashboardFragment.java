@@ -34,9 +34,9 @@ import at.mci.inphase.model.AthleteStatusItem;
 import at.mci.inphase.model.User;
 
 /**
- * Trainer-Dashboard (CoachDashboardFragment).
- * Zeigt die Team-Readiness im zentralen Ring, die horizontale Status-Filterleiste (Alle, Bereit, Eingeschränkt, Pause),
- * sowie die sortierte Athletenliste mit ausstehenden Check-in-Erinnerungen.
+ * Coach dashboard (CoachDashboardFragment).
+ * Shows team readiness in the central ring, the horizontal status filter bar (All, Ready, Limited, Rest)
+ * and the sorted athlete list with pending check-in reminders.
  */
 public class CoachDashboardFragment extends Fragment {
 
@@ -58,7 +58,7 @@ public class CoachDashboardFragment extends Fragment {
     private final List<AthleteStatusItem> fullAthleteList = new ArrayList<>();
     private final List<AthleteStatusItem> displayedAthleteList = new ArrayList<>();
 
-    private String selectedFilter = null; // null = Alle, "Green", "Yellow", "Red"
+    private String selectedFilter = null; // null = all, "Green", "Yellow", "Red"
 
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
@@ -106,7 +106,7 @@ public class CoachDashboardFragment extends Fragment {
         });
         rvAthletes.setAdapter(athleteAdapter);
 
-        // Click Listeners für Filter Chips
+        // Click listeners for filter chips
         chipFilterAll.setOnClickListener(v -> toggleFilter(null));
         chipFilterGreen.setOnClickListener(v -> toggleFilter("Green"));
         chipFilterYellow.setOnClickListener(v -> toggleFilter("Yellow"));
@@ -115,7 +115,7 @@ public class CoachDashboardFragment extends Fragment {
 
         btnRemindPending.setOnClickListener(v -> {
             if (getContext() != null) {
-                Toast.makeText(getContext(), "Erinnerung an ausstehende Athletinnen gesendet! 🔔", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), "Reminder sent to pending athletes! 🔔", Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -193,7 +193,7 @@ public class CoachDashboardFragment extends Fragment {
             return Long.compare(scoreB, scoreA);
         });
 
-        tvDisplayedCountBadge.setText(String.format(Locale.getDefault(), "%d angezeigt", displayedAthleteList.size()));
+        tvDisplayedCountBadge.setText(String.format(Locale.getDefault(), "%d shown", displayedAthleteList.size()));
         athleteAdapter.notifyDataSetChanged();
     }
 
@@ -291,29 +291,29 @@ public class CoachDashboardFragment extends Fragment {
         int pendingCount = totalAthletes - totalSubmitted;
 
         tvFilterAllBadge.setText(String.format(Locale.getDefault(), "%d", totalAthletes));
-        tvFilterGreenTitle.setText(String.format(Locale.getDefault(), "%d Bereit", greenCount));
-        tvFilterYellowTitle.setText(String.format(Locale.getDefault(), "%d Eingeschränkt", yellowCount));
-        tvFilterRedTitle.setText(String.format(Locale.getDefault(), "%d Pause", redCount));
+        tvFilterGreenTitle.setText(String.format(Locale.getDefault(), "%d Ready", greenCount));
+        tvFilterYellowTitle.setText(String.format(Locale.getDefault(), "%d Limited", yellowCount));
+        tvFilterRedTitle.setText(String.format(Locale.getDefault(), "%d Rest", redCount));
 
         if (totalSubmitted > 0) {
             int avgTeamScore = (int) (totalScoreSum / totalSubmitted);
             progressTeamReadiness.setProgressCompat(avgTeamScore, true);
             tvTeamScoreValue.setText(String.format(Locale.getDefault(), "%d%%", avgTeamScore));
-            tvTeamReadinessStatus.setText(String.format(Locale.getDefault(), "%d / %d Athleten erfasst", totalSubmitted, totalAthletes));
-            tvTeamReadinessSubtext.setText(String.format(Locale.getDefault(), "Ø Readiness: %d%% • %d Grün, %d Gelb", avgTeamScore, greenCount, yellowCount));
+            tvTeamReadinessStatus.setText(String.format(Locale.getDefault(), "%d / %d athletes checked in", totalSubmitted, totalAthletes));
+            tvTeamReadinessSubtext.setText(String.format(Locale.getDefault(), "Avg. readiness: %d%% • %d green, %d yellow", avgTeamScore, greenCount, yellowCount));
         } else {
             progressTeamReadiness.setProgressCompat(0, true);
             tvTeamScoreValue.setText("--");
-            tvTeamReadinessStatus.setText(String.format(Locale.getDefault(), "0 / %d Athleten erfasst", totalAthletes));
-            tvTeamReadinessSubtext.setText("Noch keine Check-ins für heute erfasst");
+            tvTeamReadinessStatus.setText(String.format(Locale.getDefault(), "0 / %d athletes checked in", totalAthletes));
+            tvTeamReadinessSubtext.setText("No check-ins logged today yet");
         }
 
-        // Steuere die Karte für ausstehende Check-ins
+        // Drive the pending check-ins card
         if (pendingCount > 0) {
             cardPendingCheckins.setVisibility(View.VISIBLE);
             tvPendingCountBadge.setText(String.format(Locale.getDefault(), "%d", pendingCount));
-            tvPendingSubtext.setText(String.format(Locale.getDefault(), "%d %s stehen heute noch aus",
-                    pendingCount, pendingCount == 1 ? "Eintrag" : "Einträge"));
+            tvPendingSubtext.setText(String.format(Locale.getDefault(), "%d %s still pending today",
+                    pendingCount, pendingCount == 1 ? "entry" : "entries"));
         } else {
             cardPendingCheckins.setVisibility(View.GONE);
         }

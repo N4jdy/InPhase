@@ -15,5 +15,5 @@
     <item
         android:id="@+id/nav_coach_profile"
         android:icon="@drawable/ic_runner"
-        android:title="Profil" />
+        android:title="Profile" />
 </menu>
