@@ -40,6 +40,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import at.mci.inphase.health.DailyStatusSync;
 import at.mci.inphase.health.status.DayInput;
@@ -257,8 +258,13 @@ public class AthleteTodayFragment extends Fragment {
         }
         db.collection("readiness").document(readinessDocId).get().addOnCompleteListener(task -> {
             if (!isAdded()) return;
-            boolean done = task.isSuccessful() && task.getResult() != null && task.getResult().exists();
+            boolean exists = task.isSuccessful() && task.getResult() != null && task.getResult().exists();
             boolean isToday = date.equals(today);
+            // Today only the new SRSS questionnaire counts (same rule as the status); an entry from
+            // the old 1-5 check-in has to be redone, otherwise card and status would contradict
+            Object srss = exists ? task.getResult().get("srss") : null;
+            boolean hasSrss = srss instanceof Map && !((Map<?, ?>) srss).isEmpty();
+            boolean done = exists && (!isToday || hasSrss);
             String subtitle;
             if (done) subtitle = getString(isToday ? R.string.checkin_done_edit_sub : R.string.checkin_done_past_sub);
             else subtitle = getString(isToday ? R.string.checkin_pending_sub : R.string.checkin_missed_sub);

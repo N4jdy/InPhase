@@ -48,6 +48,13 @@ public class TrendChartView extends View {
     private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float dp;
 
+    // Reused while drawing (no allocations in onDraw)
+    private final Path baselinePath = new Path();
+    private final Path linePath = new Path();
+    private final Path bandPath = new Path();
+    private final RectF barRect = new RectF();
+    private static final DateTimeFormatter DAY_FORMAT = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
+
     public TrendChartView(Context context) {
         this(context, null);
     }
@@ -152,7 +159,8 @@ public class TrendChartView extends View {
         }
 
         // 4-week average (dashed)
-        Path baseline = new Path();
+        Path baseline = baselinePath;
+        baseline.reset();
         boolean open = false;
         for (int i = 0; i < n; i++) {
             SeriesPoint p = points.get(i);
@@ -174,13 +182,15 @@ public class TrendChartView extends View {
                 float cx = left + slot * (i + 0.5f);
                 float half = Math.max(1.5f * dp, slot * 0.32f);
                 dotPaint.setColor(color(p.level));
-                canvas.drawRoundRect(new RectF(cx - half, y(p.value, min, max, top, bottom), cx + half, bottom),
+                barRect.set(cx - half, y(p.value, min, max, top, bottom), cx + half, bottom);
+                canvas.drawRoundRect(barRect,
                         2 * dp, 2 * dp, dotPaint);
             }
             canvas.drawPath(baseline, baselinePaint);
         } else {
             canvas.drawPath(baseline, baselinePaint);
-            Path line = new Path();
+            Path line = linePath;
+            line.reset();
             open = false;
             for (int i = 0; i < n; i++) {
                 SeriesPoint p = points.get(i);
@@ -205,10 +215,10 @@ public class TrendChartView extends View {
         }
 
         // x labels: first day and today
-        DateTimeFormatter dayFormat = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
+
         float labelY = getHeight() - 4 * dp;
         labelPaint.setTextAlign(Paint.Align.LEFT);
-        canvas.drawText(points.get(0).date.format(dayFormat), left, labelY, labelPaint);
+        canvas.drawText(points.get(0).date.format(DAY_FORMAT), left, labelY, labelPaint);
         labelPaint.setTextAlign(Paint.Align.RIGHT);
         canvas.drawText(getContext().getString(R.string.stats_axis_today), right, labelY, labelPaint);
     }
@@ -225,7 +235,8 @@ public class TrendChartView extends View {
             while (i < n && points.get(i).baseline != null) i++;
             int end = i - 1;
 
-            Path path = new Path();
+            Path path = bandPath;
+            path.reset();
             for (int k = start; k <= end; k++) {
                 double b = points.get(k).baseline;
                 float x = left + slot * (k + (k == start ? 0f : 0.5f));

@@ -33,6 +33,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import at.mci.inphase.ui.ToggleStyle;
 import at.mci.inphase.health.DailyStatusSync;
 import at.mci.inphase.health.HealthConnectManager;
 import at.mci.inphase.health.WearableDay;
@@ -129,6 +130,7 @@ public class DailyReadinessActivity extends AppCompatActivity {
                 MaterialButton button = new MaterialButton(this, null,
                         com.google.android.material.R.attr.materialButtonOutlinedStyle);
                 button.setId(View.generateViewId());
+                ToggleStyle.apply(button);
                 button.setText(String.valueOf(value));
                 button.setTag(value);
                 button.setMinWidth(0);

@@ -29,6 +29,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Set;
 
+import at.mci.inphase.ui.ToggleStyle;
 import at.mci.inphase.health.DailyStatusSync;
 import at.mci.inphase.health.HealthConnectManager;
 import at.mci.inphase.health.PrivacySettings;
@@ -134,6 +135,7 @@ public class SettingsActivity extends AppCompatActivity {
                 MaterialButton button = new MaterialButton(this, null,
                         com.google.android.material.R.attr.materialButtonOutlinedStyle);
                 button.setId(View.generateViewId());
+                ToggleStyle.apply(button);
                 button.setTag(level);
                 button.setText(optionLabel(level));
                 button.setTextSize(12);
