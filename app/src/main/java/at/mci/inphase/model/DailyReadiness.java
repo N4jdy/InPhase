@@ -2,6 +2,9 @@ package at.mci.inphase.model;
 
 import androidx.annotation.Keep;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @Keep
 public class DailyReadiness {
     private String readinessID;
@@ -9,7 +12,10 @@ public class DailyReadiness {
     private String date; // Format: "YYYY-MM-DD"
     private long submittedAt;
 
-    // Subjective values (scale 1-5 or 1-10)
+    // Short Recovery and Stress Scale (SRSS): KebItem name -> 0..6
+    private Map<String, Integer> srss = new HashMap<>();
+
+    // Legacy subjective values (scale 1-5) from the first check-in version
     private int sleepQuality;
     private int fatigue;
     private int muscleSoreness;
@@ -49,6 +55,9 @@ public class DailyReadiness {
 
     public long getSubmittedAt() { return submittedAt; }
     public void setSubmittedAt(long submittedAt) { this.submittedAt = submittedAt; }
+
+    public Map<String, Integer> getSrss() { return srss; }
+    public void setSrss(Map<String, Integer> srss) { this.srss = srss; }
 
     public int getSleepQuality() { return sleepQuality; }
     public void setSleepQuality(int sleepQuality) { this.sleepQuality = sleepQuality; }

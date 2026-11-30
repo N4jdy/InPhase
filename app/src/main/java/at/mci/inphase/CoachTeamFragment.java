@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Objects;
 
 import at.mci.inphase.model.AthleteStatusItem;
+import at.mci.inphase.model.TeamCodes;
 import at.mci.inphase.model.User;
 
 public class CoachTeamFragment extends Fragment {
@@ -77,6 +78,18 @@ public class CoachTeamFragment extends Fragment {
         return view;
     }
 
+    /**
+     * Teams created before teamCodes existed have no lookup entry, so athletes could not
+     * join with their code. The coach creates it the first time she opens this tab.
+     */
+    private void ensureTeamCodeEntry(String code, String teamId) {
+        db.collection(TeamCodes.COLLECTION).document(code).get().addOnSuccessListener(doc -> {
+            if (!doc.exists()) {
+                db.collection(TeamCodes.COLLECTION).document(code).set(TeamCodes.entry(code, teamId));
+            }
+        });
+    }
+
     private void loadTeamData() {
         if (mAuth.getCurrentUser() == null) return;
         String coachId = mAuth.getCurrentUser().getUid();
@@ -91,6 +104,7 @@ public class CoachTeamFragment extends Fragment {
                     if (teamDoc.exists()) {
                         String code = teamDoc.getString("inviteCode");
                         tvTeamInviteCode.setText(Objects.requireNonNullElse(code, "Not found"));
+                        if (code != null) ensureTeamCodeEntry(code, teamId);
                     }
                 });
 

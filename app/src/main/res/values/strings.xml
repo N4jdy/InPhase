@@ -108,4 +108,5 @@
     <string name="status_checkin_done">Check-in done</string>
     <string name="status_checkin_pending">No check-in today yet</string>
     <string name="status_unknown">Status unknown</string>
+    <string name="error_unknown_role">Your account has no valid role. Please contact your coach.</string>
 </resources>

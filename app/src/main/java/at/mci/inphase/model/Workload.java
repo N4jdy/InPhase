@@ -7,6 +7,8 @@ public class Workload {
     private String workloadID;
     private String sessionID;
     private String userID;
+    private String teamID;    // lets the coach of this team read the rating (Firestore rules)
+    private long sessionDate; // start of the session (millis); used to compute daily load
     private int rpeScore; // Scale 1-10
     private int duration; // Duration in minutes
     private int workload; // Computed: rpeScore * duration
@@ -33,6 +35,12 @@ public class Workload {
 
     public String getUserID() { return userID; }
     public void setUserID(String userID) { this.userID = userID; }
+
+    public String getTeamID() { return teamID; }
+    public void setTeamID(String teamID) { this.teamID = teamID; }
+
+    public long getSessionDate() { return sessionDate; }
+    public void setSessionDate(long sessionDate) { this.sessionDate = sessionDate; }
 
     public int getRpeScore() { return rpeScore; }
     public void setRpeScore(int rpeScore) {

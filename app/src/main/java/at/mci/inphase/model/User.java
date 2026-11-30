@@ -4,11 +4,15 @@ import androidx.annotation.Keep;
 
 @Keep
 public class User {
+    public static final String ROLE_ATHLETE = "Athlete";
+    public static final String ROLE_COACH = "Coach";
+
     private String userID;
     private String name;
     private String email;
-    private String role; // "Athlete" or "Coach"
-    private String teamID;
+    private String role; // ROLE_ATHLETE or ROLE_COACH; fixed after sign-up (Firestore rules)
+    private String teamID; // fixed after sign-up (Firestore rules)
+    private String joinCode; // team code an athlete signed up with; proves team membership to the rules
 
     // Optional profile details
     private long birthDate; // Timestamp
@@ -42,6 +46,9 @@ public class User {
 
     public String getTeamID() { return teamID; }
     public void setTeamID(String teamID) { this.teamID = teamID; }
+
+    public String getJoinCode() { return joinCode; }
+    public void setJoinCode(String joinCode) { this.joinCode = joinCode; }
 
     public long getBirthDate() { return birthDate; }
     public void setBirthDate(long birthDate) { this.birthDate = birthDate; }

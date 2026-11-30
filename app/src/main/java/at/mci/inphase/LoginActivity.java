@@ -77,15 +77,7 @@ public class LoginActivity extends AppCompatActivity {
                 progressBar.setVisibility(View.GONE);
                 btnLogin.setEnabled(true);
                 if (task.isSuccessful() && task.getResult() != null && task.getResult().exists()) {
-                    String role = task.getResult().getString("role");
-                    Intent intent;
-                    if ("Coach".equals(role)) {
-                        intent = new Intent(LoginActivity.this, CoachMainActivity.class);
-                    } else {
-                        intent = new Intent(LoginActivity.this, AthleteMainActivity.class);
-                    }
-                    startActivity(intent);
-                    finish();
+                    RoleRouter.openMainScreen(this, task.getResult().getString("role"));
                 } else {
                     Toast.makeText(LoginActivity.this, "Could not load user data", Toast.LENGTH_SHORT).show();
                     mAuth.signOut();
