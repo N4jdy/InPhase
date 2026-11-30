@@ -59,4 +59,35 @@
 
     <!-- Questionnaire info tooltip (shown next to the daily and weekly questionnaire) -->
     <string name="questionnaire_source_info">These questions are based on the REGman research project (Regeneration Management in Elite Sport, funded by the German Federal Institute of Sport Science). Daily: Short Recovery and Stress Scale (SRSS). Weekly: Acute Recovery and Stress Scale (ARSS). Kellmann, M. &amp; Kölling, S. (2019). Recovery and Stress in Sport: A Manual for Testing and Assessment. Routledge.</string>
+    <!-- Daily check-in: Short Recovery and Stress Scale (SRSS) -->
+    <string name="srss_title">How do you feel right now?</string>
+    <string name="srss_source_chip">REGman ⓘ</string>
+    <string name="srss_source_title">Where do these questions come from?</string>
+    <string name="srss_instruction">Rate how much each statement applies to you right now. There are no right or wrong answers; your values are compared with your own course only.</string>
+    <string name="srss_anchors">0 = does not apply at all · 6 = fully applies</string>
+    <string name="srss_incomplete">Please rate all eight items.</string>
+    <string name="checkin_cycle_private">Your cycle data stays private: only you can see it.</string>
+
+    <!-- Today: recovery card -->
+    <string name="status_ring_green">OK</string>
+    <string name="status_ring_yellow">Watch</string>
+    <string name="status_ring_red">Rest</string>
+    <string name="status_ring_grey">–</string>
+    <string name="status_grey_title">Building your baseline</string>
+    <string name="status_grey_sub">Your values are compared with your own 4-week average. Check in daily: after about two weeks InPhase can tell you how you are doing.</string>
+    <string name="status_checkin_missing_sub">Without today\'s check-in, only vital signs and load are included.</string>
+    <string name="status_future_title">No forecast yet</string>
+    <string name="status_future_sub">The status is available from the morning of that day.</string>
+    <string name="status_loading">Calculating your status…</string>
+    <string name="status_reasons_none">All values are within your usual range.</string>
+    <string name="today_last_night_header">LAST NIGHT</string>
+    <string name="today_night_before_format">NIGHT BEFORE %1$s</string>
+    <string name="today_label_rhr">Resting HR</string>
+    <string name="today_label_hrv">HRV</string>
+    <string name="today_label_sleep">Sleep</string>
+    <string name="today_last_night_none">No values for this night. Connect a wearable in Settings or enter them at the check-in.</string>
+    <string name="checkin_done_edit_sub">Done ✓ • Tap to change your answers</string>
+    <string name="checkin_done_past_sub">Done ✓</string>
+    <string name="checkin_missed_sub">No check-in on this day</string>
+    <string name="checkin_future_sub">Available on that morning</string>
 </resources>

@@ -28,4 +28,13 @@
     <color name="type_gym_bg">#FFE8D6</color>
     <color name="type_recovery_bg">#D8F3DC</color>
     <color name="type_run_bg">#D0E1FD</color>
+    <!-- Status levels (recovery card, coach dashboard, statistics) -->
+    <color name="status_green">#81C784</color>
+    <color name="status_yellow">#FFD54F</color>
+    <color name="status_red">#E57373</color>
+    <color name="status_grey">#ADB5BD</color>
+    <color name="status_green_bg">#E3F4E4</color>
+    <color name="status_yellow_bg">#FFF5D6</color>
+    <color name="status_red_bg">#FBE3E3</color>
+    <color name="status_grey_bg">#EEF0F2</color>
 </resources>

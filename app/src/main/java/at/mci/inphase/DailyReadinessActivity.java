@@ -1,11 +1,14 @@
 package at.mci.inphase;
 
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -13,41 +16,47 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
-import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.time.LocalDate;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
+import at.mci.inphase.health.DailyStatusSync;
 import at.mci.inphase.health.HealthConnectManager;
 import at.mci.inphase.health.WearableDay;
 import at.mci.inphase.health.WearableSources;
+import at.mci.inphase.health.status.KebItem;
 import at.mci.inphase.model.DailyReadiness;
 
 /**
  * Activity for the athletes' daily morning check-in.
- * Records 5 subjective well-being categories (sleep, fatigue, soreness, stress, mood),
- * computes the daily readiness score (0-100%) and maps it to a traffic-light color (green, yellow, red).
+ * Records the Short Recovery and Stress Scale (SRSS, 8 items, 0-6; REGman project). The
+ * questionnaire alone is never a traffic light: the values are compared with the athlete's own
+ * course in {@link at.mci.inphase.health.status.StatusCalculator}.
  * Resting heart rate and sleep duration are synced from the athlete's wearable via Health Connect;
  * manual entry is only needed when no wearable data is available.
+ * The whole check-in (incl. cycle phase) is private: only the athlete can read it.
  */
 public class DailyReadinessActivity extends AppCompatActivity {
 
-    private MaterialButtonToggleGroup tgSleepQuality, tgFatigue, tgSoreness, tgStress, tgMood;
+    private final Map<KebItem, MaterialButtonToggleGroup> srssGroups = new EnumMap<>(KebItem.class);
     private EditText etRestingHR, etSleepHours;
     private TextInputLayout tilRestingHR, tilSleepHours;
     private TextView tvWearableStatus;
     private Button btnConnectWearable;
     private Spinner spCyclePhase;
-    private SwitchMaterial switchCyclePrivate;
     private Button btnSubmitCheckin;
     private ProgressBar pbCheckin;
 
@@ -71,11 +80,12 @@ public class DailyReadinessActivity extends AppCompatActivity {
         toolbar.setNavigationOnClickListener(v -> finish());
 
         // UI references
-        tgSleepQuality = findViewById(R.id.tgSleepQuality);
-        tgFatigue = findViewById(R.id.tgFatigue);
-        tgSoreness = findViewById(R.id.tgSoreness);
-        tgStress = findViewById(R.id.tgStress);
-        tgMood = findViewById(R.id.tgMood);
+        buildSrssItems(findViewById(R.id.layoutSrssItems));
+        findViewById(R.id.tvSrssSource).setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle(R.string.srss_source_title)
+                .setMessage(R.string.questionnaire_source_info)
+                .setPositiveButton(android.R.string.ok, null)
+                .show());
 
         etRestingHR = findViewById(R.id.etRestingHR);
         etSleepHours = findViewById(R.id.etSleepHours);
@@ -84,7 +94,6 @@ public class DailyReadinessActivity extends AppCompatActivity {
         tvWearableStatus = findViewById(R.id.tvWearableStatus);
         btnConnectWearable = findViewById(R.id.btnConnectWearable);
         spCyclePhase = findViewById(R.id.spCyclePhase);
-        switchCyclePrivate = findViewById(R.id.switchCyclePrivate);
         btnSubmitCheckin = findViewById(R.id.btnSubmitCheckin);
         pbCheckin = findViewById(R.id.pbCheckin);
 
@@ -98,6 +107,82 @@ public class DailyReadinessActivity extends AppCompatActivity {
                 v -> wearablePermissionLauncher.launch(HealthConnectManager.READ_PERMISSIONS));
 
         btnSubmitCheckin.setOnClickListener(v -> submitDailyCheckin());
+        loadTodaysCheckin();
+    }
+
+    /** One row per SRSS item: label plus a 0-6 toggle group. */
+    private void buildSrssItems(LinearLayout container) {
+        int dp = Math.round(getResources().getDisplayMetrics().density);
+        for (KebItem item : KebItem.values()) {
+            TextView label = new TextView(this);
+            label.setText(item.label);
+            label.setTextSize(15);
+            label.setTypeface(label.getTypeface(), Typeface.BOLD);
+            label.setTextColor(getColor(R.color.text_dark));
+            label.setPadding(0, item.ordinal() == 0 ? 0 : 14 * dp, 0, 6 * dp);
+            container.addView(label);
+
+            MaterialButtonToggleGroup group = new MaterialButtonToggleGroup(this);
+            group.setSingleSelection(true);
+            group.setSelectionRequired(true);
+            for (int value = KebItem.MIN; value <= KebItem.MAX; value++) {
+                MaterialButton button = new MaterialButton(this, null,
+                        com.google.android.material.R.attr.materialButtonOutlinedStyle);
+                button.setId(View.generateViewId());
+                button.setText(String.valueOf(value));
+                button.setTag(value);
+                button.setMinWidth(0);
+                button.setMinimumWidth(0);
+                button.setPadding(0, 0, 0, 0);
+                group.addView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            }
+            container.addView(group, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            srssGroups.put(item, group);
+        }
+
+        TextView anchors = new TextView(this);
+        anchors.setText(R.string.srss_anchors);
+        anchors.setTextSize(12);
+        anchors.setTextColor(getColor(R.color.text_light_gray));
+        anchors.setPadding(0, 12 * dp, 0, 0);
+        container.addView(anchors);
+    }
+
+    /** If the athlete already checked in today, show her answers so she can correct them. */
+    private void loadTodaysCheckin() {
+        if (mAuth.getCurrentUser() == null) return;
+        String docId = mAuth.getCurrentUser().getUid() + "_" + LocalDate.now();
+        db.collection("readiness").document(docId).get().addOnSuccessListener(doc -> {
+            if (!doc.exists() || isFinishing()) return;
+            Object srss = doc.get("srss");
+            if (srss instanceof Map) {
+                for (Map.Entry<?, ?> e : ((Map<?, ?>) srss).entrySet()) {
+                    MaterialButtonToggleGroup group = groupFor(String.valueOf(e.getKey()));
+                    if (group == null || !(e.getValue() instanceof Number)) continue;
+                    int value = ((Number) e.getValue()).intValue();
+                    for (int i = 0; i < group.getChildCount(); i++) {
+                        View child = group.getChildAt(i);
+                        if (Integer.valueOf(value).equals(child.getTag())) group.check(child.getId());
+                    }
+                }
+            }
+            String phase = doc.getString("menstrualCyclePhase");
+            if (phase != null) {
+                for (int i = 0; i < spCyclePhase.getCount(); i++) {
+                    if (phase.equals(spCyclePhase.getItemAtPosition(i))) spCyclePhase.setSelection(i);
+                }
+            }
+        });
+    }
+
+    @Nullable
+    private MaterialButtonToggleGroup groupFor(String itemName) {
+        try {
+            return srssGroups.get(KebItem.valueOf(itemName));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     @Override
@@ -185,18 +270,13 @@ public class DailyReadinessActivity extends AppCompatActivity {
         spCyclePhase.setAdapter(adapter);
     }
 
-    private int getScoreFromToggleGroup(MaterialButtonToggleGroup tg) {
-        int checkedId = tg.getCheckedButtonId();
-        if (checkedId == View.NO_ID) {
-            return 0;
-        }
-
-        Button b = findViewById(checkedId);
-        try {
-            return Integer.parseInt(b.getText().toString());
-        } catch (NumberFormatException e) {
-            return 0;
-        }
+    /** Selected value of an SRSS item, or null if nothing is selected. */
+    @Nullable
+    private Integer selectedValue(MaterialButtonToggleGroup group) {
+        int checkedId = group.getCheckedButtonId();
+        if (checkedId == View.NO_ID) return null;
+        Object tag = group.findViewById(checkedId).getTag();
+        return tag instanceof Integer ? (Integer) tag : null;
     }
 
     private void submitDailyCheckin() {
@@ -205,35 +285,21 @@ public class DailyReadinessActivity extends AppCompatActivity {
             return;
         }
 
-        int sleepVal = getScoreFromToggleGroup(tgSleepQuality);
-        int fatigueVal = getScoreFromToggleGroup(tgFatigue);
-        int sorenessVal = getScoreFromToggleGroup(tgSoreness);
-        int stressVal = getScoreFromToggleGroup(tgStress);
-        int moodVal = getScoreFromToggleGroup(tgMood);
-
-        if (sleepVal == 0 || fatigueVal == 0 || sorenessVal == 0 || stressVal == 0 || moodVal == 0) {
-            Toast.makeText(this, "Please rate all 5 well-being categories.", Toast.LENGTH_LONG).show();
-            return;
+        Map<String, Integer> srss = new HashMap<>();
+        for (Map.Entry<KebItem, MaterialButtonToggleGroup> e : srssGroups.entrySet()) {
+            Integer value = selectedValue(e.getValue());
+            if (value == null) {
+                Toast.makeText(this, R.string.srss_incomplete, Toast.LENGTH_LONG).show();
+                return;
+            }
+            srss.put(e.getKey().name(), value);
         }
 
         pbCheckin.setVisibility(View.VISIBLE);
         btnSubmitCheckin.setEnabled(false);
 
-        // Normalize score from 5..25 to 0..100
-        int totalSum = sleepVal + fatigueVal + sorenessVal + stressVal + moodVal;
-        int readinessScore = (int) (((totalSum - 5) / 20.0) * 100);
-
-        String trafficLight;
-        if (readinessScore < 40) {
-            trafficLight = "Red";
-        } else if (readinessScore < 70) {
-            trafficLight = "Yellow";
-        } else {
-            trafficLight = "Green";
-        }
-
         String userId = mAuth.getCurrentUser().getUid();
-        String todayDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+        String todayDate = LocalDate.now().toString();
         String readinessDocId = userId + "_" + todayDate;
 
         DailyReadiness entry = new DailyReadiness();
@@ -241,13 +307,7 @@ public class DailyReadinessActivity extends AppCompatActivity {
         entry.setUserID(userId);
         entry.setDate(todayDate);
         entry.setSubmittedAt(System.currentTimeMillis());
-        entry.setSleepQuality(sleepVal);
-        entry.setFatigue(fatigueVal);
-        entry.setMuscleSoreness(sorenessVal);
-        entry.setStressLevel(stressVal);
-        entry.setMood(moodVal);
-        entry.setReadinessScore(readinessScore);
-        entry.setTrafficLight(trafficLight);
+        entry.setSrss(srss);
 
         boolean hasManualVitals = false;
         String hrStr = etRestingHR.getText().toString().trim();
@@ -283,12 +343,14 @@ public class DailyReadinessActivity extends AppCompatActivity {
         if (!"Please select".equals(phase)) {
             entry.setMenstrualCyclePhase(phase);
         }
-        entry.setCycleDataPrivate(switchCyclePrivate.isChecked());
+        entry.setCycleDataPrivate(true); // check-ins are never readable by the coach
 
         db.collection("readiness").document(readinessDocId).set(entry)
                 .addOnSuccessListener(aVoid -> {
                     pbCheckin.setVisibility(View.GONE);
                     Toast.makeText(this, "Check-in saved!", Toast.LENGTH_LONG).show();
+                    // New answers: update today's status for the coach
+                    DailyStatusSync.refreshToday(getApplicationContext());
                     finish();
                 })
                 .addOnFailureListener(e -> {

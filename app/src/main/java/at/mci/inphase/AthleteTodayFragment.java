@@ -1,9 +1,15 @@
 package at.mci.inphase;
 
+import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.TextUtils;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -26,15 +32,32 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
+import at.mci.inphase.health.DailyStatusSync;
+import at.mci.inphase.health.status.DayInput;
+import at.mci.inphase.health.status.Domain;
+import at.mci.inphase.health.status.DomainResult;
+import at.mci.inphase.health.status.Finding;
+import at.mci.inphase.health.status.StatusCalculator;
+import at.mci.inphase.health.status.StatusLevel;
+import at.mci.inphase.health.status.StatusResult;
 import at.mci.inphase.model.TrainingSession;
 
+/**
+ * Athlete home screen: recovery card (status from {@link DailyStatusSync}), last night's
+ * vitals, the week strip, today's check-in and the sessions to rate.
+ */
 public class AthleteTodayFragment extends Fragment {
+
+    private static final String TAG = "AthleteToday";
 
     private TextView tvAthleteGreeting;
     private TextView tvSelectedDateSubtitle;
@@ -45,6 +68,20 @@ public class AthleteTodayFragment extends Fragment {
     private TextView tvReadinessSubtext;
     private CircularProgressIndicator progressReadiness;
     private TextView tvScoreValue;
+    private LinearLayout layoutDomainChips;
+    private TextView tvStatusReasons;
+
+    // Last night
+    private TextView tvLastNightHeader;
+    private TextView tvTodayRhr;
+    private TextView tvTodayHrv;
+    private TextView tvTodaySleep;
+    private TextView tvLastNightHint;
+
+    /** Result of the last status sync; null while loading or if it failed. */
+    @Nullable
+    private DailyStatusSync.Snapshot snapshot;
+    private boolean statusLoading;
 
     // Calendar Strip
     private RecyclerView rvCalendarStrip;
@@ -81,6 +118,14 @@ public class AthleteTodayFragment extends Fragment {
         tvReadinessSubtext = view.findViewById(R.id.tvReadinessSubtext);
         progressReadiness = view.findViewById(R.id.progressReadiness);
         tvScoreValue = view.findViewById(R.id.tvScoreValue);
+        layoutDomainChips = view.findViewById(R.id.layoutDomainChips);
+        tvStatusReasons = view.findViewById(R.id.tvStatusReasons);
+
+        tvLastNightHeader = view.findViewById(R.id.tvLastNightHeader);
+        tvTodayRhr = view.findViewById(R.id.tvTodayRhr);
+        tvTodayHrv = view.findViewById(R.id.tvTodayHrv);
+        tvTodaySleep = view.findViewById(R.id.tvTodaySleep);
+        tvLastNightHint = view.findViewById(R.id.tvLastNightHint);
 
         rvCalendarStrip = view.findViewById(R.id.rvCalendarStrip);
 
@@ -95,7 +140,9 @@ public class AthleteTodayFragment extends Fragment {
 
         setupCalendarStrip();
 
+        // The check-in always belongs to today; it can be changed during the day
         cardDailyCheckin.setOnClickListener(v -> {
+            if (!isToday(selectedDate)) return;
             Intent intent = new Intent(getActivity(), DailyReadinessActivity.class);
             startActivity(intent);
         });
@@ -107,6 +154,21 @@ public class AthleteTodayFragment extends Fragment {
     public void onResume() {
         super.onResume();
         loadDashboardData();
+        refreshStatus();
+    }
+
+    /** Recomputes today's status on the device (and updates what the coach sees). */
+    private void refreshStatus() {
+        if (mAuth.getCurrentUser() == null || getContext() == null) return;
+        statusLoading = true;
+        renderStatus();
+        Handler main = new Handler(Looper.getMainLooper());
+        DailyStatusSync.sync(requireContext()).whenComplete((result, error) -> main.post(() -> {
+            statusLoading = false;
+            if (error != null) Log.w(TAG, "Status sync failed", error);
+            if (result != null) snapshot = result;
+            if (isAdded()) renderStatus();
+        }));
     }
 
     private void setupCalendarStrip() {
@@ -127,6 +189,7 @@ public class AthleteTodayFragment extends Fragment {
             selectedDate = clickedDate;
             updateDateHeader();
             loadDateSpecificData();
+            renderStatus();
         });
         rvCalendarStrip.setAdapter(calendarAdapter);
 
@@ -179,79 +242,223 @@ public class AthleteTodayFragment extends Fragment {
         }
     }
 
+    private LocalDate selectedLocalDate() {
+        return selectedDate.getTime().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+    }
+
     private void checkReadinessForSelectedDate(String userId) {
-        String dateStr = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(selectedDate.getTime());
-        String readinessDocId = userId + "_" + dateStr;
+        LocalDate date = selectedLocalDate();
+        LocalDate today = LocalDate.now();
+        String readinessDocId = userId + "_" + date;
 
+        if (date.isAfter(today)) {
+            showCheckinState(false, getString(R.string.checkin_future_sub), false);
+            return;
+        }
         db.collection("readiness").document(readinessDocId).get().addOnCompleteListener(task -> {
-            if (task.isSuccessful() && task.getResult() != null && task.getResult().exists()) {
-                DocumentSnapshot doc = task.getResult();
-                String trafficLight = doc.getString("trafficLight");
-                Long score = doc.getLong("readinessScore");
-
-                updatePrognosisTile(trafficLight, score);
-
-                cardDailyCheckin.setClickable(false);
-                cardDailyCheckin.setAlpha(0.85f);
-                int scoreVal = score != null ? score.intValue() : 0;
-                tvDailyCheckinSubtitle.setText(getString(R.string.checkin_done_sub, scoreVal));
-
-                boxCheckinStatus.setBackgroundResource(R.drawable.bg_checkbox_done);
-                tvCheckinCheckmark.setVisibility(View.VISIBLE);
-            } else {
-                updatePrognosisTile(null, null);
-
-                cardDailyCheckin.setAlpha(1.0f);
-                cardDailyCheckin.setClickable(true);
-                tvDailyCheckinSubtitle.setText(getString(R.string.checkin_pending_sub));
-
-                boxCheckinStatus.setBackgroundResource(R.drawable.bg_checkbox_pending);
-                tvCheckinCheckmark.setVisibility(View.GONE);
-            }
+            if (!isAdded()) return;
+            boolean done = task.isSuccessful() && task.getResult() != null && task.getResult().exists();
+            boolean isToday = date.equals(today);
+            String subtitle;
+            if (done) subtitle = getString(isToday ? R.string.checkin_done_edit_sub : R.string.checkin_done_past_sub);
+            else subtitle = getString(isToday ? R.string.checkin_pending_sub : R.string.checkin_missed_sub);
+            showCheckinState(done, subtitle, isToday);
         });
     }
 
-    private void updatePrognosisTile(String trafficLight, Long score) {
-        if (trafficLight == null || score == null) {
-            progressReadiness.setProgressCompat(0, true);
-            progressReadiness.setIndicatorColor(Color.parseColor("#D8E2DC"));
-            tvScoreValue.setText("--");
-            tvReadinessStatus.setText(getString(R.string.prognosis_no_checkin));
-            tvReadinessSubtext.setText(getString(R.string.prognosis_no_checkin_sub));
-            cardPrognosis.setCardBackgroundColor(Color.parseColor("#2D6A4F"));
+    private void showCheckinState(boolean done, String subtitle, boolean clickable) {
+        tvDailyCheckinSubtitle.setText(subtitle);
+        cardDailyCheckin.setClickable(clickable);
+        cardDailyCheckin.setAlpha(done || !clickable ? 0.85f : 1.0f);
+        boxCheckinStatus.setBackgroundResource(done ? R.drawable.bg_checkbox_done : R.drawable.bg_checkbox_pending);
+        tvCheckinCheckmark.setVisibility(done ? View.VISIBLE : View.GONE);
+    }
+
+    // ---------------------------------------------------------------- Recovery card
+
+    /** Shows the status for the selected day; past days are recomputed from the same history. */
+    private void renderStatus() {
+        if (!isAdded()) return;
+        LocalDate date = selectedLocalDate();
+        LocalDate today = LocalDate.now();
+        layoutDomainChips.removeAllViews();
+        tvStatusReasons.setVisibility(View.GONE);
+
+        if (date.isAfter(today)) {
+            showStatusHeader(StatusLevel.GREY, getString(R.string.status_future_title), getString(R.string.status_future_sub));
+            renderLastNight(null, date);
+            return;
+        }
+        if (snapshot == null) {
+            showStatusHeader(StatusLevel.GREY,
+                    getString(statusLoading ? R.string.status_loading : R.string.prognosis_no_checkin),
+                    statusLoading ? "" : getString(R.string.prognosis_no_checkin_sub));
+            renderLastNight(null, date);
             return;
         }
 
-        int scoreVal = score.intValue();
-        tvScoreValue.setText(String.format(Locale.getDefault(), "%d%%", scoreVal));
-        progressReadiness.setProgressCompat(scoreVal, true);
+        StatusResult status = date.equals(today)
+                ? snapshot.today
+                : new StatusCalculator().compute(snapshot.history, date);
+        boolean noCheckin = status.flags.contains(StatusCalculator.FLAG_NO_CHECKIN);
 
-        switch (trafficLight) {
-            case "Green":
-                progressReadiness.setIndicatorColor(Color.parseColor("#81C784"));
-                tvReadinessStatus.setText(getString(R.string.prognosis_green));
-                tvReadinessSubtext.setText(getString(R.string.prognosis_green_sub));
-                cardPrognosis.setCardBackgroundColor(Color.parseColor("#2D6A4F"));
+        String title;
+        String sub;
+        switch (status.overall) {
+            case GREEN:
+                title = getString(R.string.prognosis_green);
+                sub = getString(R.string.prognosis_green_sub);
                 break;
-            case "Yellow":
-                progressReadiness.setIndicatorColor(Color.parseColor("#FFD54F"));
-                tvReadinessStatus.setText(getString(R.string.prognosis_yellow));
-                tvReadinessSubtext.setText(getString(R.string.prognosis_yellow_sub));
-                cardPrognosis.setCardBackgroundColor(Color.parseColor("#386641"));
+            case YELLOW:
+                title = getString(R.string.prognosis_yellow);
+                sub = getString(R.string.prognosis_yellow_sub);
                 break;
-            case "Red":
-                progressReadiness.setIndicatorColor(Color.parseColor("#E57373"));
-                tvReadinessStatus.setText(getString(R.string.prognosis_red));
-                tvReadinessSubtext.setText(getString(R.string.prognosis_red_sub));
-                cardPrognosis.setCardBackgroundColor(Color.parseColor("#4A2E2B"));
+            case RED:
+                title = getString(R.string.prognosis_red);
+                sub = getString(R.string.prognosis_red_sub);
                 break;
             default:
-                progressReadiness.setIndicatorColor(Color.parseColor("#D8E2DC"));
-                tvReadinessStatus.setText("Status unknown");
-                tvReadinessSubtext.setText("");
-                cardPrognosis.setCardBackgroundColor(Color.parseColor("#2D6A4F"));
+                boolean anyData = false;
+                for (DomainResult d : status.domains.values()) anyData |= d.level.hasData();
+                if (noCheckin && date.equals(today) && !anyData) {
+                    title = getString(R.string.prognosis_no_checkin);
+                    sub = getString(R.string.prognosis_no_checkin_sub);
+                } else {
+                    title = getString(R.string.status_grey_title);
+                    sub = getString(R.string.status_grey_sub);
+                }
                 break;
         }
+        if (noCheckin && date.equals(today) && status.overall.hasData()) {
+            sub = getString(R.string.status_checkin_missing_sub);
+        }
+        showStatusHeader(status.overall, title, sub);
+
+        // Domain chips and the reasons behind them (the athlete always sees everything)
+        List<String> reasons = new ArrayList<>();
+        for (Domain domain : Domain.values()) {
+            DomainResult result = status.domain(domain);
+            if (result == null) continue;
+            layoutDomainChips.addView(domainChip(domain, result.level));
+            for (Finding f : result.findings) reasons.add("• " + f.text);
+        }
+        if (status.overall.hasData()) {
+            tvStatusReasons.setVisibility(View.VISIBLE);
+            tvStatusReasons.setText(reasons.isEmpty()
+                    ? getString(R.string.status_reasons_none)
+                    : TextUtils.join("\n", reasons));
+        }
+
+        renderLastNight(dayInput(date), date);
+    }
+
+    private void showStatusHeader(StatusLevel level, String title, String sub) {
+        tvReadinessStatus.setText(title);
+        tvReadinessSubtext.setText(sub);
+        tvReadinessSubtext.setVisibility(sub.isEmpty() ? View.GONE : View.VISIBLE);
+        progressReadiness.setProgressCompat(level.hasData() ? 100 : 0, true);
+        progressReadiness.setIndicatorColor(statusColor(requireContext(), level));
+        tvScoreValue.setText(ringLabel(level));
+        int cardColor;
+        switch (level) {
+            case YELLOW: cardColor = Color.parseColor("#386641"); break;
+            case RED: cardColor = Color.parseColor("#4A2E2B"); break;
+            default: cardColor = Color.parseColor("#2D6A4F"); break;
+        }
+        cardPrognosis.setCardBackgroundColor(cardColor);
+    }
+
+    private int ringLabel(StatusLevel level) {
+        switch (level) {
+            case GREEN: return R.string.status_ring_green;
+            case YELLOW: return R.string.status_ring_yellow;
+            case RED: return R.string.status_ring_red;
+            default: return R.string.status_ring_grey;
+        }
+    }
+
+    /** Colour of a status level, shared with the coach screens and statistics. */
+    public static int statusColor(Context context, StatusLevel level) {
+        switch (level) {
+            case GREEN: return context.getColor(R.color.status_green);
+            case YELLOW: return context.getColor(R.color.status_yellow);
+            case RED: return context.getColor(R.color.status_red);
+            default: return context.getColor(R.color.status_grey);
+        }
+    }
+
+    private View domainChip(Domain domain, StatusLevel level) {
+        float density = getResources().getDisplayMetrics().density;
+        LinearLayout chip = new LinearLayout(requireContext());
+        chip.setOrientation(LinearLayout.HORIZONTAL);
+        chip.setGravity(Gravity.CENTER_VERTICAL);
+        chip.setBackgroundResource(R.drawable.bg_status_chip_dark);
+        int padH = (int) (10 * density);
+        int padV = (int) (5 * density);
+        chip.setPadding(padH, padV, padH, padV);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMarginEnd((int) (8 * density));
+        chip.setLayoutParams(params);
+
+        View dot = new View(requireContext());
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(statusColor(requireContext(), level));
+        dot.setBackground(circle);
+        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams((int) (8 * density), (int) (8 * density));
+        dotParams.setMarginEnd((int) (6 * density));
+        chip.addView(dot, dotParams);
+
+        TextView label = new TextView(requireContext());
+        label.setText(domain.label);
+        label.setTextColor(Color.WHITE);
+        label.setTextSize(12);
+        chip.addView(label);
+        chip.setContentDescription(domain.label + ": " + level.key);
+        return chip;
+    }
+
+    @Nullable
+    private DayInput dayInput(LocalDate date) {
+        if (snapshot == null) return null;
+        for (DayInput d : snapshot.history) {
+            if (d.date.equals(date)) return d;
+        }
+        return null;
+    }
+
+    private void renderLastNight(@Nullable DayInput day, LocalDate date) {
+        if (date.equals(LocalDate.now())) {
+            tvLastNightHeader.setText(R.string.today_last_night_header);
+        } else {
+            String weekday = date.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+            tvLastNightHeader.setText(getString(R.string.today_night_before_format, weekday.toUpperCase(Locale.ENGLISH)));
+        }
+        String missing = getString(R.string.settings_value_missing);
+        boolean any = false;
+
+        if (day != null && day.restingHr != null) {
+            tvTodayRhr.setText(getString(R.string.settings_value_rhr_format, Math.round(day.restingHr)));
+            any = true;
+        } else {
+            tvTodayRhr.setText(missing);
+        }
+        if (day != null && day.hrvRmssd != null) {
+            tvTodayHrv.setText(getString(R.string.settings_value_hrv_format, day.hrvRmssd));
+            any = true;
+        } else {
+            tvTodayHrv.setText(missing);
+        }
+        if (day != null && day.sleepMinutes != null) {
+            tvTodaySleep.setText(getString(R.string.settings_value_sleep_format,
+                    day.sleepMinutes / 60, day.sleepMinutes % 60));
+            any = true;
+        } else {
+            tvTodaySleep.setText(missing);
+        }
+        boolean loaded = snapshot != null && !date.isAfter(LocalDate.now());
+        tvLastNightHint.setVisibility(loaded && !any ? View.VISIBLE : View.GONE);
     }
 
     private void loadTrainingsAndRatingsForSelectedDate(String teamId, String userId) {
