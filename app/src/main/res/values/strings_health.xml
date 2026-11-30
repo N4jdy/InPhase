@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texte für das Paket Wearables / Health Connect -->
+<resources>
+    <string name="hc_rationale_title">Wofür InPhase deine Gesundheitsdaten nutzt</string>
+    <string name="hc_rationale_body">InPhase liest aus Health Connect deinen Ruhepuls, deine Herzfrequenzvariabilität (HRV) und deinen Schlaf.\n\nDaraus berechnet die App deinen persönlichen Durchschnitt der letzten 28 Tage und erkennt, wenn deine Erholung deutlich davon abweicht.\n\nDu entscheidest in den Privatsphäre-Einstellungen, ob dein Coach diese Werte sieht, nur eine Warnung bekommt oder gar nichts. Du kannst die Berechtigungen jederzeit in Health Connect widerrufen.</string>
+    <string name="hc_rationale_close">Schließen</string>
+</resources>
