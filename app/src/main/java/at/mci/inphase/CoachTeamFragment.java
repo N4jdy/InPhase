@@ -117,7 +117,7 @@ public class CoachTeamFragment extends Fragment {
                       for (DocumentSnapshot doc : queryDocumentSnapshots) {
                           User user = doc.toObject(User.class);
                           if (user != null) {
-                              memberList.add(new AthleteStatusItem(user, null, null));
+                              memberList.add(new AthleteStatusItem(user));
                           }
                       }
                       memberAdapter.notifyDataSetChanged();

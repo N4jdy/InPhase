@@ -135,4 +135,38 @@
     <string name="privacy_always_private">Never shared: your check-in answers, your cycle data and your raw wearable values.</string>
     <string name="privacy_saved">Saved. Your coach sees the new setting from now on.</string>
     <string name="privacy_save_failed">Could not save. Check your connection and try again.</string>
+
+    <!-- Coach dashboard -->
+    <string name="coach_pill_green">Ready</string>
+    <string name="coach_pill_yellow">Limited</string>
+    <string name="coach_pill_red">Rest</string>
+    <string name="coach_pill_grey">–</string>
+    <string name="coach_status_baseline">Checked in · baseline still building</string>
+    <string name="coach_domains_private">Details private</string>
+    <string name="coach_filter_green_format">%1$d Ready</string>
+    <string name="coach_filter_yellow_format">%1$d Limited</string>
+    <string name="coach_filter_red_format">%1$d Rest</string>
+    <string name="coach_team_checked_in_format">%1$d / %2$d athletes checked in</string>
+    <string name="coach_team_levels_format">%1$d red · %2$d yellow · %3$d green</string>
+    <string name="coach_team_empty">No athletes in your team yet. Share your team code on the Team tab.</string>
+    <plurals name="coach_pending_format">
+        <item quantity="one">%1$d athlete has not checked in today</item>
+        <item quantity="other">%1$d athletes have not checked in today</item>
+    </plurals>
+    <string name="coach_pending_show">Show</string>
+    <string name="coach_pending_title">No check-in today</string>
+    <string name="coach_pending_none">Everyone has checked in.</string>
+
+    <!-- Coach: athlete detail -->
+    <string name="role_athlete_label">Athlete</string>
+    <string name="detail_today_header">TODAY</string>
+    <string name="detail_history_header">LAST 14 DAYS</string>
+    <string name="detail_kpi_checkins">Check-ins (14 d)</string>
+    <string name="detail_kpi_rpe">Avg. RPE (28 d)</string>
+    <string name="detail_kpi_load">Load (7 d)</string>
+    <string name="detail_no_status">No status today yet. The athlete\'s app sends it with the morning check-in.</string>
+    <string name="detail_warning_only">Shared as colour only, no values.</string>
+    <string name="detail_reasons_none">No unusual values in the shared areas.</string>
+    <string name="detail_no_sessions">No rated sessions yet.</string>
+    <string name="detail_privacy_note">You only see what the athlete shares. Check-in answers, cycle data and raw wearable values are never visible to coaches.</string>
 </resources>
