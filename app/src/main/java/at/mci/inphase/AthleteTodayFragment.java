@@ -39,7 +39,7 @@ public class AthleteTodayFragment extends Fragment {
     private TextView tvAthleteGreeting;
     private TextView tvSelectedDateSubtitle;
 
-    // Top Card (Prognose)
+    // Top card (forecast)
     private MaterialCardView cardPrognosis;
     private TextView tvReadinessStatus;
     private TextView tvReadinessSubtext;
@@ -134,7 +134,7 @@ public class AthleteTodayFragment extends Fragment {
     }
 
     private void updateDateHeader() {
-        SimpleDateFormat sdf = new SimpleDateFormat("EEEE, d. MMM", Locale.GERMAN);
+        SimpleDateFormat sdf = new SimpleDateFormat("EEEE, MMM d", Locale.ENGLISH);
         String formattedDate = sdf.format(selectedDate.getTime());
 
         if (isToday(selectedDate)) {
@@ -247,7 +247,7 @@ public class AthleteTodayFragment extends Fragment {
                 break;
             default:
                 progressReadiness.setIndicatorColor(Color.parseColor("#D8E2DC"));
-                tvReadinessStatus.setText("Status unbekannt");
+                tvReadinessStatus.setText("Status unknown");
                 tvReadinessSubtext.setText("");
                 cardPrognosis.setCardBackgroundColor(Color.parseColor("#2D6A4F"));
                 break;
@@ -314,7 +314,7 @@ public class AthleteTodayFragment extends Fragment {
         tvType.setBackgroundTintList(ColorStateList.valueOf(iconBgColor));
         tvType.setTextColor(iconColor);
 
-        SimpleDateFormat sdf = new SimpleDateFormat("HH:mm 'Uhr'", Locale.getDefault());
+        SimpleDateFormat sdf = new SimpleDateFormat("HH:mm", Locale.getDefault());
         tvTime.setText(sdf.format(new Date(session.getDateTime())));
 
         if (session.getNotes() != null && !session.getNotes().isEmpty()) {

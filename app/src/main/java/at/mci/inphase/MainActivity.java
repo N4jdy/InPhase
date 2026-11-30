@@ -23,4 +23,4 @@ public class MainActivity extends AppCompatActivity {
     }
 }
 
-// TEST für Mira
+// TEST for Mira

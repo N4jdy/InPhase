@@ -7,15 +7,15 @@ public class User {
     private String userID;
     private String name;
     private String email;
-    private String role; // "Athlete" oder "Coach"
+    private String role; // "Athlete" or "Coach"
     private String teamID;
 
-    // Optionale Profilangaben
+    // Optional profile details
     private long birthDate; // Timestamp
     private int height;
     private double weight;
 
-    // Wichtig für Firebase: Leerer Standardkonstruktor
+    // Required by Firebase: empty default constructor
     public User() {
     }
 
@@ -27,7 +27,7 @@ public class User {
         this.teamID = teamID;
     }
 
-    // Getter und Setter
+    // Getters and setters
     public String getUserID() { return userID; }
     public void setUserID(String userID) { this.userID = userID; }
 

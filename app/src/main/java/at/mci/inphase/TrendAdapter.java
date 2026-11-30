@@ -64,7 +64,7 @@ public class TrendAdapter extends RecyclerView.Adapter<TrendAdapter.ViewHolder> 
         if (item.getSleepQuality() > 0) {
             holder.tvTrendSub.setVisibility(View.VISIBLE);
             holder.tvTrendSub.setText(String.format(Locale.getDefault(),
-                    "Schlaf: %d/5 • Müdigkeit: %d/5 • Muskelkater: %d/5",
+                    "Sleep: %d/5 • Fatigue: %d/5 • Soreness: %d/5",
                     item.getSleepQuality(), item.getFatigue(), item.getMuscleSoreness()));
         } else {
             holder.tvTrendSub.setVisibility(View.GONE);

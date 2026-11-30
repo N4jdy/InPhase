@@ -26,8 +26,8 @@ import java.util.Locale;
 import at.mci.inphase.model.TrainingSession;
 
 /**
- * Anlegen neuer Trainingseinheiten für Trainer (Coach).
- * Konfigurieren von Datum, Uhrzeit, Trainingstyp, Titel, Notizen und Wiederholungszyklen.
+ * Creates new training sessions for coaches.
+ * Configures date, time, session type, title, notes and recurrence.
  */
 public class AddTrainingActivity extends AppCompatActivity {
 
@@ -75,7 +75,7 @@ public class AddTrainingActivity extends AppCompatActivity {
         ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, types);
         spTrainingType.setAdapter(typeAdapter);
 
-        String[] recurrences = {"Einmalig", "Wöchentlich", "Monatlich"};
+        String[] recurrences = {"Once", "Weekly", "Monthly"};
         ArrayAdapter<String> recurrenceAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, recurrences);
         spRecurrence.setAdapter(recurrenceAdapter);
 
@@ -113,12 +113,12 @@ public class AddTrainingActivity extends AppCompatActivity {
 
     private void updateDateTimeButtons() {
         SimpleDateFormat sdfDate = new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());
-        SimpleDateFormat sdfTime = new SimpleDateFormat("HH:mm 'Uhr'", Locale.getDefault());
+        SimpleDateFormat sdfTime = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
         btnSelectDate.setText(sdfDate.format(calendar.getTime()));
         btnSelectTime.setText(sdfTime.format(calendar.getTime()));
 
-        SimpleDateFormat sdfFull = new SimpleDateFormat("EEEE, dd. MMMM yyyy - HH:mm 'Uhr'", Locale.GERMAN);
+        SimpleDateFormat sdfFull = new SimpleDateFormat("EEEE, MMMM d, yyyy - HH:mm", Locale.ENGLISH);
         tvSelectedDateTime.setText(sdfFull.format(calendar.getTime()));
     }
 
@@ -129,15 +129,15 @@ public class AddTrainingActivity extends AppCompatActivity {
         String recurrence = spRecurrence.getSelectedItem().toString();
 
         if (TextUtils.isEmpty(title)) {
-            Toast.makeText(this, "Bitte einen Titel eingeben", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Please enter a title", Toast.LENGTH_SHORT).show();
             return;
         }
 
         final int count;
-        if (!"Einmalig".equals(recurrence)) {
+        if (!"Once".equals(recurrence)) {
             String countStr = etRecurrenceCount.getText().toString().trim();
             if (TextUtils.isEmpty(countStr)) {
-                Toast.makeText(this, "Bitte die Anzahl der Wiederholungen eingeben", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Please enter the number of repetitions", Toast.LENGTH_SHORT).show();
                 return;
             }
             count = Math.max(1, Integer.parseInt(countStr));
@@ -153,7 +153,7 @@ public class AddTrainingActivity extends AppCompatActivity {
         db.collection("users").document(coachId).get().addOnSuccessListener(doc -> {
             String teamId = doc.getString("teamID");
             if (teamId == null) {
-                Toast.makeText(this, "Team nicht gefunden", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Team not found", Toast.LENGTH_SHORT).show();
                 btnSaveTraining.setEnabled(true);
                 return;
             }
@@ -166,10 +166,10 @@ public class AddTrainingActivity extends AppCompatActivity {
 
                 Calendar sessionCal = (Calendar) calendar.clone();
                 switch (recurrence) {
-                    case "Wöchentlich":
+                    case "Weekly":
                         sessionCal.add(Calendar.WEEK_OF_YEAR, stepIdx);
                         break;
-                    case "Monatlich":
+                    case "Monthly":
                         sessionCal.add(Calendar.MONTH, stepIdx);
                         break;
                     default:
@@ -184,11 +184,11 @@ public class AddTrainingActivity extends AppCompatActivity {
                 db.collection("trainings").document(sessionId).set(session);
             }
 
-            Toast.makeText(this, "Einheit(en) gespeichert!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Session(s) saved!", Toast.LENGTH_SHORT).show();
             finish();
         }).addOnFailureListener(e -> {
             btnSaveTraining.setEnabled(true);
-            Toast.makeText(this, "Fehler: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         });
     }
 }

@@ -20,8 +20,8 @@ import java.util.Locale;
 import at.mci.inphase.model.Workload;
 
 /**
- * Aktivität zur Bewertung absolvierter Einheiten durch Athleten.
- * Erfasst den RPE-Belastungswert (Rating of Perceived Exertion, Skala 1-10) und die Trainingsdauer.
+ * Activity for athletes to rate completed sessions.
+ * Records the RPE value (Rating of Perceived Exertion, scale 1-10) and the session duration.
  */
 public class RateSessionActivity extends AppCompatActivity {
 
@@ -49,7 +49,7 @@ public class RateSessionActivity extends AppCompatActivity {
         }
 
         if (mAuth.getCurrentUser() == null) {
-            Toast.makeText(this, "Kein angemeldeter Benutzer gefunden.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "No logged-in user found.", Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
@@ -66,14 +66,14 @@ public class RateSessionActivity extends AppCompatActivity {
         if (trainingTitle != null) {
             tvTrainingInfo.setText(getString(R.string.training_title_format, trainingTitle));
         } else {
-            tvTrainingInfo.setText("Training nicht gefunden");
+            tvTrainingInfo.setText("Session not found");
         }
 
         tgRpe.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (isChecked && checkedId != View.NO_ID) {
                 Button b = findViewById(checkedId);
                 if (b != null) {
-                    tvRpeLabel.setText(String.format(Locale.getDefault(), "Ausgewählt: %s", b.getText().toString()));
+                    tvRpeLabel.setText(String.format(Locale.getDefault(), "Selected: %s", b.getText().toString()));
                 }
             }
         });
@@ -108,9 +108,9 @@ public class RateSessionActivity extends AppCompatActivity {
         db.collection("workloads").document(workloadId).get().addOnCompleteListener(task -> {
             if (isDestroyed() || isFinishing()) return;
             if (task.isSuccessful() && task.getResult() != null && task.getResult().exists()) {
-                // Bereits bewertet, blockiere die Eingabefelder
+                // Already rated, lock the input fields
                 btnSaveWorkload.setEnabled(false);
-                btnSaveWorkload.setText("Bereits bewertet");
+                btnSaveWorkload.setText("Already rated");
 
                 int childCount = tgRpe.getChildCount();
                 for (int childIdx = 0; childIdx < childCount; childIdx++) {
@@ -124,7 +124,7 @@ public class RateSessionActivity extends AppCompatActivity {
                 Long rpe = task.getResult().getLong("rpeScore");
                 Long duration = task.getResult().getLong("duration");
                 if (rpe != null) {
-                    tvRpeLabel.setText(String.format(Locale.getDefault(), "RPE Wert: %d", rpe));
+                    tvRpeLabel.setText(String.format(Locale.getDefault(), "RPE value: %d", rpe));
                     int buttonId = getButtonIdForRpe(rpe.intValue());
                     if (buttonId != 0) {
                         tgRpe.check(buttonId);
@@ -139,25 +139,25 @@ public class RateSessionActivity extends AppCompatActivity {
 
     private void saveWorkload() {
         if (sessionId == null) {
-            Toast.makeText(this, "Kein Training ausgewählt", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "No session selected", Toast.LENGTH_SHORT).show();
             return;
         }
 
         String durationStr = etDuration.getText().toString().trim();
         if (TextUtils.isEmpty(durationStr)) {
-            Toast.makeText(this, "Bitte Dauer eingeben", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Please enter the duration", Toast.LENGTH_SHORT).show();
             return;
         }
 
         int checkedId = tgRpe.getCheckedButtonId();
         if (checkedId == View.NO_ID) {
-            Toast.makeText(this, "Bitte RPE Wert auswählen", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Please select an RPE value", Toast.LENGTH_SHORT).show();
             return;
         }
 
         Button b = findViewById(checkedId);
         if (b == null) {
-            Toast.makeText(this, "Bitte RPE Wert auswählen", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Please select an RPE value", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -172,7 +172,7 @@ public class RateSessionActivity extends AppCompatActivity {
         if (mAuth.getCurrentUser() == null) return;
         String userId = mAuth.getCurrentUser().getUid();
 
-        String workloadId = sessionId + "_" + userId; // Ein User kann eine Session nur einmal bewerten
+        String workloadId = sessionId + "_" + userId; // A user can rate a session only once
 
         Workload workload = new Workload(workloadId, sessionId, userId, rpeScore, duration);
 
@@ -180,11 +180,11 @@ public class RateSessionActivity extends AppCompatActivity {
 
         db.collection("workloads").document(workloadId).set(workload)
             .addOnSuccessListener(aVoid -> {
-                Toast.makeText(this, "Bewertung gespeichert!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Rating saved!", Toast.LENGTH_SHORT).show();
                 finish();
             })
             .addOnFailureListener(e -> {
-                Toast.makeText(this, "Fehler: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                 btnSaveWorkload.setEnabled(true);
             });
     }

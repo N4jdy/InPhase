@@ -11,11 +11,11 @@ public class TrainingSession {
     private String title;
     private String notes; // Optional
 
-    // Leerer Konstruktor für Firebase
+    // Empty constructor for Firebase
     public TrainingSession() {
     }
 
-    // Getter und Setter
+    // Getters and setters
     public String getSessionID() { return sessionID; }
     public void setSessionID(String sessionID) { this.sessionID = sessionID; }
 

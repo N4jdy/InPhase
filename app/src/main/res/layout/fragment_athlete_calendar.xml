@@ -78,7 +78,7 @@
                         android:textColor="@color/text_dark"
                         android:textSize="18sp"
                         android:textStyle="bold"
-                        tools:text="März 2026" />
+                        tools:text="March 2026" />
 
                     <ImageButton
                         android:id="@+id/btnNextMonth"
@@ -91,7 +91,7 @@
                         android:src="@drawable/ic_back_circle" />
                 </LinearLayout>
 
-                <!-- Weekday Headers Row (M, D, M, D, F, S, S) -->
+                <!-- Weekday Headers Row (M, T, W, T, F, S, S) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -114,7 +114,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:gravity="center"
-                        tools:text="D"
+                        tools:text="T"
                         android:textColor="@color/text_light_gray"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -124,7 +124,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:gravity="center"
-                        tools:text="M"
+                        tools:text="W"
                         android:textColor="@color/text_light_gray"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -134,7 +134,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:gravity="center"
-                        tools:text="D"
+                        tools:text="T"
                         android:textColor="@color/text_light_gray"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -191,7 +191,7 @@
             android:textColor="@color/text_dark"
             android:textSize="18sp"
             android:textStyle="bold"
-            tools:text="Geplante Einheiten (25. Mär)" />
+            tools:text="Scheduled sessions (Mar 25)" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvAthleteTrainings"

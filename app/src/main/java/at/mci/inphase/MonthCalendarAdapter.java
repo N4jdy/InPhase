@@ -18,8 +18,8 @@ import java.util.List;
 import at.mci.inphase.model.TrainingSession;
 
 /**
- * Adapter zur Darstellung des 7-Spalten Monatskalenders (Monatsraster) für Sportler und Trainer.
- * Rendert Tageszahlen, Heutige/Selektierte Auszeichnungen sowie farbige Typen-Farbpunkte für anstehende Trainingseinheiten.
+ * Adapter for the 7-column month calendar grid for athletes and coaches.
+ * Renders day numbers, today/selected highlights and colored type dots for upcoming sessions.
  */
 public class MonthCalendarAdapter extends RecyclerView.Adapter<MonthCalendarAdapter.ViewHolder> {
 
@@ -58,7 +58,7 @@ public class MonthCalendarAdapter extends RecyclerView.Adapter<MonthCalendarAdap
         int dayOfWeek = cal.get(Calendar.DAY_OF_WEEK);
         int offset = (dayOfWeek == Calendar.SUNDAY) ? 6 : dayOfWeek - Calendar.MONDAY;
 
-        // Führende Leerzellen einfügen
+        // Insert leading empty cells
         for (int emptyIdx = 0; emptyIdx < offset; emptyIdx++) {
             daysInMonth.add(null);
         }
@@ -107,7 +107,7 @@ public class MonthCalendarAdapter extends RecyclerView.Adapter<MonthCalendarAdap
             holder.tvDayNumber.setTextColor(Color.parseColor("#212529"));
         }
 
-        // Rendere farbige Punkte für alle Trainingstypen an diesem Tag
+        // Render colored dots for all session types on this day
         holder.layoutDotsContainer.removeAllViews();
         List<String> dayTypes = getTrainingTypesForDay(dayCal);
 

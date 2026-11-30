@@ -41,7 +41,7 @@ public class CalendarStripAdapter extends RecyclerView.Adapter<CalendarStripAdap
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Calendar dayCal = days.get(position);
 
-        SimpleDateFormat dayNameSdf = new SimpleDateFormat("EEE", Locale.GERMAN);
+        SimpleDateFormat dayNameSdf = new SimpleDateFormat("EEE", Locale.ENGLISH);
         SimpleDateFormat dayNumSdf = new SimpleDateFormat("dd", Locale.getDefault());
 
         holder.tvDayName.setText(dayNameSdf.format(dayCal.getTime()).replace(".", ""));

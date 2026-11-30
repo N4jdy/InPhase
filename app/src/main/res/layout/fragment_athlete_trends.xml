@@ -363,7 +363,7 @@
                     </FrameLayout>
                 </LinearLayout>
 
-                <!-- 7 Vertical Bar Columns (Mo - So) -->
+                <!-- 7 Vertical Bar Columns (Mon - Sun) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="160dp"
@@ -372,7 +372,7 @@
                     android:gravity="bottom"
                     android:orientation="horizontal">
 
-                    <!-- Day 1 (Mo) -->
+                    <!-- Day 1 (Mon) -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -412,10 +412,10 @@
                             android:textColor="@color/text_dark"
                             android:textSize="12sp"
                             android:textStyle="bold"
-                            tools:text="Mo" />
+                            tools:text="Mon" />
                     </LinearLayout>
 
-                    <!-- Day 2 (Di) -->
+                    <!-- Day 2 (Tue) -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -455,10 +455,10 @@
                             android:textColor="@color/text_dark"
                             android:textSize="12sp"
                             android:textStyle="bold"
-                            tools:text="Di" />
+                            tools:text="Tue" />
                     </LinearLayout>
 
-                    <!-- Day 3 (Mi) -->
+                    <!-- Day 3 (Wed) -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -498,10 +498,10 @@
                             android:textColor="@color/text_dark"
                             android:textSize="12sp"
                             android:textStyle="bold"
-                            tools:text="Mi" />
+                            tools:text="Wed" />
                     </LinearLayout>
 
-                    <!-- Day 4 (Do) -->
+                    <!-- Day 4 (Thu) -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -541,10 +541,10 @@
                             android:textColor="@color/text_dark"
                             android:textSize="12sp"
                             android:textStyle="bold"
-                            tools:text="Do" />
+                            tools:text="Thu" />
                     </LinearLayout>
 
-                    <!-- Day 5 (Fr) -->
+                    <!-- Day 5 (Fri) -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -584,10 +584,10 @@
                             android:textColor="@color/text_dark"
                             android:textSize="12sp"
                             android:textStyle="bold"
-                            tools:text="Fr" />
+                            tools:text="Fri" />
                     </LinearLayout>
 
-                    <!-- Day 6 (Sa) -->
+                    <!-- Day 6 (Sat) -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -627,10 +627,10 @@
                             android:textColor="@color/text_dark"
                             android:textSize="12sp"
                             android:textStyle="bold"
-                            tools:text="Sa" />
+                            tools:text="Sat" />
                     </LinearLayout>
 
-                    <!-- Day 7 (So) -->
+                    <!-- Day 7 (Sun) -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -670,7 +670,7 @@
                             android:textColor="@color/text_dark"
                             android:textSize="12sp"
                             android:textStyle="bold"
-                            tools:text="So" />
+                            tools:text="Sun" />
                     </LinearLayout>
 
                 </LinearLayout>

@@ -239,7 +239,7 @@
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
-                <!-- 7 Vertical Bar Columns (Mo - So) -->
+                <!-- 7 Vertical Bar Columns (Mon - Sun) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="140dp"
@@ -248,7 +248,7 @@
                     android:gravity="bottom"
                     android:orientation="horizontal">
 
-                    <!-- Day 1 (Mo) -->
+                    <!-- Day 1 (Mon) -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -284,13 +284,13 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            tools:text="Mo"
+                            tools:text="Mon"
                             android:textColor="@color/text_dark"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <!-- Day 2 (Di) -->
+                    <!-- Day 2 (Tue) -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -326,13 +326,13 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            tools:text="Di"
+                            tools:text="Tue"
                             android:textColor="@color/text_dark"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <!-- Day 3 (Mi) -->
+                    <!-- Day 3 (Wed) -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -368,13 +368,13 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            tools:text="Mi"
+                            tools:text="Wed"
                             android:textColor="@color/text_dark"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <!-- Day 4 (Do) -->
+                    <!-- Day 4 (Thu) -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -410,13 +410,13 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            tools:text="Do"
+                            tools:text="Thu"
                             android:textColor="@color/text_dark"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <!-- Day 5 (Fr) -->
+                    <!-- Day 5 (Fri) -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -452,13 +452,13 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            tools:text="Fr"
+                            tools:text="Fri"
                             android:textColor="@color/text_dark"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <!-- Day 6 (Sa) -->
+                    <!-- Day 6 (Sat) -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -494,13 +494,13 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            tools:text="Sa"
+                            tools:text="Sat"
                             android:textColor="@color/text_dark"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <!-- Day 7 (So) -->
+                    <!-- Day 7 (Sun) -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -536,7 +536,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            tools:text="So"
+                            tools:text="Sun"
                             android:textColor="@color/text_dark"
                             android:textSize="12sp"
                             android:textStyle="bold" />

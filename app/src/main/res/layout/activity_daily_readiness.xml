@@ -24,11 +24,11 @@
                 app:title="Morning Check-in" />
         </com.google.android.material.appbar.AppBarLayout>
 
-        <!-- Segment 1: Subjektives Befinden -->
+        <!-- Segment 1: Subjective well-being -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Subjektives Befinden"
+            android:text="How do you feel?"
             android:textSize="20sp"
             android:textStyle="bold"
             android:layout_marginTop="16dp"
@@ -47,7 +47,7 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
-                <TextView android:text="Schlafqualität" android:textStyle="bold" android:layout_marginBottom="8dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                <TextView android:text="Sleep quality" android:textStyle="bold" android:layout_marginBottom="8dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
                 <com.google.android.material.button.MaterialButtonToggleGroup
                     android:id="@+id/tgSleepQuality"
                     android:layout_width="match_parent"
@@ -62,11 +62,11 @@
                     <com.google.android.material.button.MaterialButton style="?attr/materialButtonOutlinedStyle" android:id="@+id/sq5" android:text="5" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content"/>
                 </com.google.android.material.button.MaterialButtonToggleGroup>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="16dp">
-                    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="1 = sehr schlecht" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5 = top" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
+                    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="1 = very poor" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5 = excellent" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
                 </LinearLayout>
 
-                <TextView android:text="Frische &amp; Energie" android:textStyle="bold" android:layout_marginBottom="8dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                <TextView android:text="Freshness &amp; energy" android:textStyle="bold" android:layout_marginBottom="8dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
                 <com.google.android.material.button.MaterialButtonToggleGroup
                     android:id="@+id/tgFatigue"
                     android:layout_width="match_parent"
@@ -81,11 +81,11 @@
                     <com.google.android.material.button.MaterialButton style="?attr/materialButtonOutlinedStyle" android:id="@+id/fa5" android:text="5" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content"/>
                 </com.google.android.material.button.MaterialButtonToggleGroup>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="16dp">
-                    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="1 = völlig erschöpft" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5 = topfit" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
+                    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="1 = exhausted" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5 = fully fit" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
                 </LinearLayout>
 
-                <TextView android:text="Muskelkater" android:textStyle="bold" android:layout_marginBottom="8dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                <TextView android:text="Muscle soreness" android:textStyle="bold" android:layout_marginBottom="8dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
                 <com.google.android.material.button.MaterialButtonToggleGroup
                     android:id="@+id/tgSoreness"
                     android:layout_width="match_parent"
@@ -100,11 +100,11 @@
                     <com.google.android.material.button.MaterialButton style="?attr/materialButtonOutlinedStyle" android:id="@+id/so5" android:text="5" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content"/>
                 </com.google.android.material.button.MaterialButtonToggleGroup>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="16dp">
-                    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="1 = sehr stark" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5 = keiner" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
+                    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="1 = very strong" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5 = none" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
                 </LinearLayout>
 
-                <TextView android:text="Stresslevel" android:textStyle="bold" android:layout_marginBottom="8dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                <TextView android:text="Stress level" android:textStyle="bold" android:layout_marginBottom="8dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
                 <com.google.android.material.button.MaterialButtonToggleGroup
                     android:id="@+id/tgStress"
                     android:layout_width="match_parent"
@@ -119,11 +119,11 @@
                     <com.google.android.material.button.MaterialButton style="?attr/materialButtonOutlinedStyle" android:id="@+id/st5" android:text="5" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content"/>
                 </com.google.android.material.button.MaterialButtonToggleGroup>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="16dp">
-                    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="1 = viel Stress" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5 = sehr entspannt" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
+                    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="1 = very stressed" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5 = very relaxed" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
                 </LinearLayout>
 
-                <TextView android:text="Stimmung" android:textStyle="bold" android:layout_marginBottom="8dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                <TextView android:text="Mood" android:textStyle="bold" android:layout_marginBottom="8dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
                 <com.google.android.material.button.MaterialButtonToggleGroup
                     android:id="@+id/tgMood"
                     android:layout_width="match_parent"
@@ -138,17 +138,17 @@
                     <com.google.android.material.button.MaterialButton style="?attr/materialButtonOutlinedStyle" android:id="@+id/mo5" android:text="5" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content"/>
                 </com.google.android.material.button.MaterialButtonToggleGroup>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="1 = sehr schlecht" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5 = top" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
+                    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="1 = very poor" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5 = excellent" android:textSize="12sp" android:textColor="@color/text_light_gray"/>
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Segment 2: Objektive Daten -->
+        <!-- Segment 2: Objective data -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Objektive Vitaldaten (Optional)"
+            android:text="Objective vitals (optional)"
             android:textSize="20sp"
             android:textStyle="bold"
             android:layout_marginBottom="16dp"/>
@@ -169,7 +169,7 @@
                 <com.google.android.material.textfield.TextInputLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Ruhepuls (bpm)"
+                    android:hint="Resting heart rate (bpm)"
                     style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                     app:boxCornerRadiusTopStart="12dp"
                     app:boxCornerRadiusTopEnd="12dp"
@@ -186,7 +186,7 @@
                 <com.google.android.material.textfield.TextInputLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Schlafdauer (in Stunden, z.B. 7.5)"
+                    android:hint="Sleep duration (hours, e.g. 7.5)"
                     style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                     app:boxCornerRadiusTopStart="12dp"
                     app:boxCornerRadiusTopEnd="12dp"
@@ -201,11 +201,11 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Segment 3: Zyklus -->
+        <!-- Segment 3: Cycle -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Zyklus-Tracking &amp; Privatsphäre"
+            android:text="Cycle tracking &amp; privacy"
             android:textSize="20sp"
             android:textStyle="bold"
             android:layout_marginBottom="16dp"/>
@@ -226,7 +226,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Aktuelle Zyklusphase:"
+                    android:text="Current cycle phase:"
                     android:textStyle="bold"
                     android:layout_marginBottom="8dp"/>
                 <Spinner
@@ -239,12 +239,12 @@
                     android:id="@+id/switchCyclePrivate"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Zyklusdaten vor Trainer verbergen"
+                    android:text="Hide cycle data from coach"
                     android:textStyle="bold"/>
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Deine Zyklusdaten fließen trotzdem in die Erholungsberechnung ein."
+                    android:text="Your cycle data still counts toward your recovery calculation."
                     android:textSize="12sp"
                     android:textColor="@color/text_light_gray"/>
             </LinearLayout>
@@ -254,7 +254,7 @@
             android:id="@+id/btnSubmitCheckin"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:text="Check-in abschließen"
+            android:text="Complete check-in"
             android:textSize="16sp"
             app:cornerRadius="12dp"/>
 

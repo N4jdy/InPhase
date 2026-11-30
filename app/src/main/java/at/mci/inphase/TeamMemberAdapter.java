@@ -16,8 +16,8 @@ import at.mci.inphase.model.AthleteStatusItem;
 import at.mci.inphase.model.User;
 
 /**
- * Adapter zur Darstellung der Teammitglieder in der Team-Verwaltung (CoachTeamFragment).
- * Ermöglicht dem Trainer den Klick auf jedes Mitglied, um dessen Individualansicht (AthleteDetailActivity) zu öffnen.
+ * Adapter for team members in team management (CoachTeamFragment).
+ * Lets the coach tap a member to open their detail view (AthleteDetailActivity).
  */
 public class TeamMemberAdapter extends RecyclerView.Adapter<TeamMemberAdapter.ViewHolder> {
 
@@ -51,9 +51,9 @@ public class TeamMemberAdapter extends RecyclerView.Adapter<TeamMemberAdapter.Vi
 
         String role = user.getRole();
         if ("Athlete".equals(role)) {
-            holder.tvMemberRole.setText("Athletin");
+            holder.tvMemberRole.setText("Athlete");
         } else if ("Coach".equals(role)) {
-            holder.tvMemberRole.setText("Coach / Trainer");
+            holder.tvMemberRole.setText("Coach");
         } else {
             holder.tvMemberRole.setText(Objects.requireNonNullElse(role, ""));
         }
