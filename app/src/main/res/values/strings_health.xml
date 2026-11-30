@@ -174,4 +174,19 @@
     <string name="role_coach_label">Coach</string>
     <string name="team_checked_in_today">Athlete · checked in today ✓</string>
     <string name="team_no_checkin_today">Athlete · no check-in today</string>
+
+    <!-- Reminders (local notifications) -->
+    <string name="reminder_channel_name">Reminders</string>
+    <string name="reminder_channel_description">Missing check-ins, unrated sessions and sessions to plan</string>
+    <string name="reminder_checkin_title">Morning check-in</string>
+    <string name="reminder_checkin_text">How do you feel today? Your check-in takes less than a minute.</string>
+    <string name="reminder_rating_title">Rate your session</string>
+    <string name="reminder_rating_text_one">How hard was \"%1$s\"? Your coach needs your RPE.</string>
+    <string name="reminder_rating_text_many">%1$d sessions of today are not rated yet.</string>
+    <string name="reminder_coach_title">Nothing planned for tomorrow</string>
+    <string name="reminder_coach_text">Add tomorrow\'s session so your athletes can prepare. Ignore this on rest days.</string>
+    <string name="reminder_toggle_title">Reminders</string>
+    <string name="reminder_toggle_sub_athlete">9:00 if your check-in is missing, 20:00 if a session is not rated yet</string>
+    <string name="reminder_toggle_sub_coach">18:00 if no session is planned for tomorrow</string>
+    <string name="reminder_permission_denied">Notifications are blocked. Allow them for InPhase in the Android settings.</string>
 </resources>

@@ -53,6 +53,11 @@ public class HealthConnectDebugActivity extends AppCompatActivity {
         // Opens the check-in without logging in, to see the synced wearable values
         findViewById(R.id.btnHcCheckin).setOnClickListener(
                 v -> startActivity(new Intent(this, DailyReadinessActivity.class)));
+        // Reminders normally run at 9:00 / 18:00 / 20:00; this checks them right away
+        findViewById(R.id.btnRunReminders).setOnClickListener(v -> {
+            at.mci.inphase.reminders.Reminders.runChecksNow(this);
+            tvOutput.setText("Reminder checks started. A notification appears only if something is missing.");
+        });
     }
 
     @Override

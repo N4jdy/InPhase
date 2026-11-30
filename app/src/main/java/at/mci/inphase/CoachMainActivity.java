@@ -1,18 +1,27 @@
 package at.mci.inphase;
 
+import android.Manifest;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
+
+import at.mci.inphase.model.User;
+import at.mci.inphase.reminders.Reminders;
 
 public class CoachMainActivity extends AppCompatActivity {
 
     private View tabCoachDashboard, tabCoachTraining, tabCoachTeam, tabCoachProfile;
     private ImageView iconCoachDashboard, iconCoachTraining, iconCoachTeam, iconCoachProfile;
+
+    private final ActivityResultLauncher<String> notificationPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> { });
 
     private static final int COLOR_ACTIVE = Color.parseColor("#2D6A4F");
     private static final int COLOR_INACTIVE = Color.parseColor("#8E9AAF");
@@ -35,6 +44,8 @@ public class CoachMainActivity extends AppCompatActivity {
         if (savedInstanceState == null) {
             selectTab(0, new CoachDashboardFragment());
         }
+        Reminders.schedule(this, User.ROLE_COACH);
+        askNotificationPermissionOnce();
 
         tabCoachDashboard.setOnClickListener(v -> selectTab(0, new CoachDashboardFragment()));
         tabCoachTraining.setOnClickListener(v -> selectTab(1, new CoachTrainingFragment()));
@@ -75,5 +86,13 @@ public class CoachMainActivity extends AppCompatActivity {
         }
 
         getSupportFragmentManager().beginTransaction().replace(R.id.fragment_container, fragment).commit();
+    }
+
+    /** Asks once for the notification permission (Android 13+) the reminders need. */
+    private void askNotificationPermissionOnce() {
+        if (Reminders.isEnabled(this) && Reminders.needsPermission(this) && !Reminders.permissionAsked(this)) {
+            Reminders.setPermissionAsked(this);
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
     }
 }

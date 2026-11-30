@@ -3,6 +3,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Local reminders (missing check-in, unrated session, no training planned) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Health Connect (wearables package): read resting heart rate, HRV and sleep -->
     <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />

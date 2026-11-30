@@ -51,6 +51,13 @@
             android:layout_height="wrap_content"
             android:text="4 · Open morning check-in" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRunReminders"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="5 · Run reminder checks now" />
+
         <TextView
             android:id="@+id/tvHcOutput"
             android:layout_width="match_parent"

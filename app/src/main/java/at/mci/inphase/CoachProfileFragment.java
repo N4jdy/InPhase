@@ -1,5 +1,6 @@
 package at.mci.inphase;
 
+import android.Manifest;
 import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
@@ -12,16 +13,22 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
+
+import at.mci.inphase.model.User;
+import at.mci.inphase.reminders.Reminders;
 
 public class CoachProfileFragment extends Fragment {
 
@@ -31,6 +38,15 @@ public class CoachProfileFragment extends Fragment {
     private EditText etProfileName, etProfileHeight, etProfileWeight;
     private TextView tvProfileEmail;
     private Button btnProfileBirthDate, btnProfileSave;
+
+    private MaterialSwitch switchReminders;
+    private final ActivityResultLauncher<String> notificationPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (!granted && switchReminders != null && getContext() != null) {
+                    switchReminders.setChecked(false);
+                    Toast.makeText(getContext(), R.string.reminder_permission_denied, Toast.LENGTH_LONG).show();
+                }
+            });
 
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
@@ -74,7 +90,10 @@ public class CoachProfileFragment extends Fragment {
 
         btnProfileBirthDate.setOnClickListener(v -> showDatePicker());
         btnProfileSave.setOnClickListener(v -> saveUserProfile());
+        setupReminderSwitch(view);
+
         btnLogout.setOnClickListener(v -> {
+            Reminders.cancelAll(requireContext());
             mAuth.signOut();
             if (getContext() != null) {
                 Toast.makeText(getContext(), "Logged out ✓", Toast.LENGTH_SHORT).show();
@@ -213,5 +232,20 @@ public class CoachProfileFragment extends Fragment {
                         btnProfileSave.setEnabled(true);
                     }
                 });
+    }
+
+    /** Reminders switch: stored per device; switching on asks for the notification permission. */
+    private void setupReminderSwitch(View view) {
+        MaterialSwitch switchReminders = view.findViewById(R.id.switchReminders);
+        TextView tvRemindersSub = view.findViewById(R.id.tvRemindersSub);
+        tvRemindersSub.setText(R.string.reminder_toggle_sub_coach);
+        switchReminders.setChecked(Reminders.isEnabled(requireContext()) && !Reminders.needsPermission(requireContext()));
+        switchReminders.setOnCheckedChangeListener((button, checked) -> {
+            Reminders.setEnabled(requireContext(), checked, User.ROLE_COACH);
+            if (checked && Reminders.needsPermission(requireContext())) {
+                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+            }
+        });
+        this.switchReminders = switchReminders;
     }
 }
