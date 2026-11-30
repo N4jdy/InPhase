@@ -262,6 +262,30 @@ public class StatusCalculator {
         return points;
     }
 
+    /**
+     * Daily answers of one SRSS item, compared with the mean of that item over the 28 days before
+     * (1 point less favourable = yellow, 2 = red; same thresholds as the status).
+     */
+    public List<SeriesPoint> srssItemSeries(Collection<DayInput> history, KebItem item, LocalDate from, LocalDate to) {
+        Map<LocalDate, DayInput> byDate = index(history);
+        ValueOf valueOf = d -> {
+            Integer v = d.keb.get(item);
+            return v == null ? null : v.doubleValue();
+        };
+        List<SeriesPoint> points = new ArrayList<>();
+        for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
+            DayInput day = byDate.get(date);
+            Double value = day == null ? null : valueOf.get(day);
+            Double baseline = baselineMean(byDate, date, 1, valueOf);
+            StatusLevel level = StatusLevel.GREY;
+            if (value != null && baseline != null) {
+                level = byThreshold(item.pointsWorse(value, baseline), config.kebYellowPoints, config.kebRedPoints);
+            }
+            points.add(new SeriesPoint(date, value, baseline, level));
+        }
+        return points;
+    }
+
     /** Daily load (RPE × minutes) with the 28-day daily average; coloured by the load ratio of that day. */
     public List<SeriesPoint> loadSeries(Collection<DayInput> history, LocalDate from, LocalDate to) {
         Map<LocalDate, DayInput> byDate = index(history);

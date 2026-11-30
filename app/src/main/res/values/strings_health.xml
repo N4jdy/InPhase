@@ -64,7 +64,6 @@
     <string name="srss_source_chip">REGman ⓘ</string>
     <string name="srss_source_title">Where do these questions come from?</string>
     <string name="srss_instruction">Rate how much each statement applies to you right now. There are no right or wrong answers; your values are compared with your own course only.</string>
-    <string name="srss_anchors">0 = does not apply at all · 6 = fully applies</string>
     <string name="srss_incomplete">Please rate all eight items.</string>
     <string name="checkin_cycle_private">Your cycle data stays private: only you can see it.</string>
 
@@ -112,10 +111,6 @@
     <string name="stats_rhr_hint">Lower is better. Colour: 3-day average vs. your usual.</string>
     <string name="stats_sleep_title">Sleep duration</string>
     <string name="stats_sleep_hint">Colour: 3-day average vs. your usual.</string>
-    <string name="stats_recovery_title">Recovery (SRSS)</string>
-    <string name="stats_recovery_hint">Average of the four recovery items, 0–6. Higher is better.</string>
-    <string name="stats_stress_title">Stress (SRSS)</string>
-    <string name="stats_stress_hint">Average of the four stress items, 0–6. Lower is better.</string>
     <string name="stats_load_title">Training load</string>
     <string name="stats_load_hint">Bars: RPE × minutes per day. Big number: last 7 days vs. last 28 days (from 1.3 yellow, from 1.5 red).</string>
     <string name="stats_load_ratio_format">load ratio · Ø per day: %1$s</string>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Daily Short Recovery and Stress Scale (SRSS; German original: KEB, Kurzskala Erholung und
+        Beanspruchung). Kellmann, M. & Koelling, S. (2019). Recovery and Stress in Sport. Routledge.
+
+        English translation of the German KEB form by the InPhase team. Order = KebItem order.
+        The stress examples are still empty: add them from page 2 of the KEB form
+        (Kurzskala Beanspruchung). An empty entry shows the dimension name only.
+    -->
+    <string-array name="srss_examples" translatable="false">
+        <item>e.g. strong, physically capable, energetic, full of power</item>
+        <item>e.g. attentive, receptive, focused, mentally alert</item>
+        <item>e.g. content, balanced, in a good mood, having everything under control</item>
+        <item>e.g. recovered, rested, muscles relaxed, physically relaxed</item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+    </string-array>
+
+    <string name="srss_recovery_section">Recovery</string>
+    <string name="srss_recovery_instruction">The following items are about different aspects of your current state of recovery. \"Fully applies\" stands for the best state of recovery you have ever reached.</string>
+    <string name="srss_stress_section">Stress</string>
+    <string name="srss_stress_instruction">The following items are about different aspects of your current state of stress.</string>
+    <string name="srss_anchor_low">does not apply at all</string>
+    <string name="srss_anchor_high">fully applies</string>
+
+    <!-- Statistics: evaluation plot (profile) and trend plot -->
+    <string name="srss_profile_title">Recovery and stress profile</string>
+    <string name="srss_profile_today">Today\'s check-in</string>
+    <string name="srss_profile_last">Last check-in: %1$s</string>
+    <string name="srss_profile_empty">No check-ins during the last 4 weeks yet.</string>
+    <string name="srss_profile_fill">Do today\'s check-in</string>
+    <string name="srss_profile_hint">Dot: your answer (0–6). Dashed mark: your 4-week average. Shaded: your usual range (±1 point). Recovery: higher is better. Stress: lower is better.</string>
+    <string name="srss_trend_title">Recovery and stress over time</string>
+    <string name="srss_trend_hint">0–6. Colour: compared with your average of the 4 weeks before that day.</string>
+    <string name="srss_trend_recovery_avg">Recovery (avg)</string>
+    <string name="srss_trend_stress_avg">Stress (avg)</string>
+</resources>

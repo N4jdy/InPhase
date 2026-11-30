@@ -58,6 +58,7 @@ public class HealthConnectDebugActivity extends AppCompatActivity {
             at.mci.inphase.reminders.Reminders.runChecksNow(this);
             tvOutput.setText("Reminder checks started. A notification appears only if something is missing.");
         });
+        findViewById(R.id.btnPreviewCharts).setOnClickListener(v -> ChartPreview.show(this));
     }
 
     @Override

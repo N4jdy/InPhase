@@ -38,6 +38,9 @@ public class TrendChartView extends View {
     private double bandRelative;
     private double bandAbsolute;
     private boolean bars;
+    /** Fixed y range (e.g. 0-6 for questionnaire scales); null = fit to the data */
+    @Nullable private Double fixedMin;
+    @Nullable private Double fixedMax;
     private Formatter formatter = v -> String.format(Locale.ENGLISH, "%.0f", v);
 
     private final Paint bandPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -100,6 +103,13 @@ public class TrendChartView extends View {
         invalidate();
     }
 
+    /** Uses a fixed y range instead of fitting it to the data. */
+    public void setFixedRange(double min, double max) {
+        fixedMin = min;
+        fixedMax = max;
+        invalidate();
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = MeasureSpec.getSize(widthMeasureSpec);
@@ -135,9 +145,14 @@ public class TrendChartView extends View {
             max += 1;
             min = bars ? 0 : min - 1;
         }
-        double pad = (max - min) * 0.1;
-        if (!bars) min -= pad;
-        max += pad;
+        if (fixedMin != null && fixedMax != null) {
+            min = fixedMin;
+            max = fixedMax;
+        } else {
+            double pad = (max - min) * 0.1;
+            if (!bars) min -= pad;
+            max += pad;
+        }
 
         float left = 40 * dp;
         float right = getWidth() - 6 * dp;
