@@ -9,7 +9,7 @@ public class DailyReadiness {
     private String date; // Format: "YYYY-MM-DD"
     private long submittedAt;
 
-    // Subjektive Werte (Skala 1-5 oder 1-10)
+    // Subjective values (scale 1-5 or 1-10)
     private int sleepQuality;
     private int fatigue;
     private int muscleSoreness;
@@ -20,19 +20,19 @@ public class DailyReadiness {
     private int restingHeartRate;
     private double sleepDurationHours;
 
-    // Zyklusangaben & Privatsphäre
+    // Cycle data & privacy
     private String menstrualCyclePhase; // "Follicular", "Ovulation", "Luteal", "Menstruation"
-    private boolean isCycleDataPrivate; // true = Trainer sieht Zyklusphase nicht!
+    private boolean isCycleDataPrivate; // true = coach does not see the cycle phase!
 
-    // Berechnetes Ergebnis
+    // Computed result
     private int readinessScore;
     private String trafficLight; // "Green", "Yellow", "Red"
 
-    // Leerer Konstruktor für Firebase
+    // Empty constructor for Firebase
     public DailyReadiness() {
     }
 
-    // Getter und Setter
+    // Getters and setters
     public String getReadinessID() { return readinessID; }
     public void setReadinessID(String readinessID) { this.readinessID = readinessID; }
 

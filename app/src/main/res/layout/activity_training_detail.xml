@@ -17,14 +17,14 @@
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             app:navigationIcon="@drawable/ic_back_circle"
-            app:title="Trainings-Details" />
+            app:title="Session details" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <TextView
         android:id="@+id/tvDetailTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Trainingstitel"
+        android:text="Session title"
         android:textSize="24sp"
         android:textStyle="bold"
         android:layout_marginBottom="16dp"/>
@@ -32,7 +32,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Erfasste Workloads (RPE):"
+        android:text="Logged workloads (RPE):"
         android:textStyle="bold"
         android:layout_marginBottom="8dp"/>
 

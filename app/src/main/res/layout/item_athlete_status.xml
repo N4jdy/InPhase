@@ -79,7 +79,7 @@
                 android:layout_marginTop="2dp"
                 android:textColor="@color/text_light_gray"
                 android:textSize="13sp"
-                tools:text="Zentrales Mittelfeld" />
+                tools:text="Central midfield" />
 
             <!-- Optional Warning Tag -->
             <TextView
@@ -125,7 +125,7 @@
                 android:layout_marginTop="4dp"
                 android:textColor="@color/text_light_gray"
                 android:textSize="11sp"
-                tools:text="Schlaf: 8.2h" />
+                tools:text="Sleep: 8.2 h" />
 
         </LinearLayout>
 

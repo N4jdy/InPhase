@@ -120,13 +120,13 @@ public class AthleteCalendarFragment extends Fragment {
     }
 
     private void updateMonthCalendar() {
-        SimpleDateFormat sdf = new SimpleDateFormat("MMMM yyyy", Locale.GERMAN);
+        SimpleDateFormat sdf = new SimpleDateFormat("MMMM yyyy", Locale.ENGLISH);
         tvMonthTitle.setText(sdf.format(monthCalendar.getTime()));
         monthAdapter.updateData(monthCalendar, selectedDate, allTrainings);
     }
 
     private void updateSelectedDateLabel() {
-        SimpleDateFormat sdf = new SimpleDateFormat("d. MMMM", Locale.GERMAN);
+        SimpleDateFormat sdf = new SimpleDateFormat("MMMM d", Locale.ENGLISH);
         String formattedDate = sdf.format(selectedDate.getTime());
         tvSelectedDateLabel.setText(getString(R.string.calendar_selected_date_format, formattedDate));
     }
@@ -159,7 +159,7 @@ public class AthleteCalendarFragment extends Fragment {
                   })
                   .addOnFailureListener(e -> {
                       if (getContext() != null) {
-                          Toast.makeText(getContext(), "Fehler beim Laden: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                          Toast.makeText(getContext(), "Could not load: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                       }
                   });
             }

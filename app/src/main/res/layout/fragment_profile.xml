@@ -223,7 +223,7 @@
                         android:textColor="@color/forest_green"
                         android:textSize="18sp"
                         android:textStyle="bold"
-                        tools:text="24 J." />
+                        tools:text="24 yrs" />
 
                     <TextView
                         android:id="@+id/tvStat3Label"
@@ -302,7 +302,7 @@
                     android:textSize="16sp"
                     tools:text="sandra@inphase.app" />
 
-                <!-- Geburtsdatum Button -->
+                <!-- Date of birth button -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"

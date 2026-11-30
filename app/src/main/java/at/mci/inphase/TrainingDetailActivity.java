@@ -61,7 +61,7 @@ public class TrainingDetailActivity extends AppCompatActivity {
     private void loadWorkloads() {
         if (sessionId == null || teamId == null) return;
 
-        // 1. Hole alle Athleten des Teams, um ID -> Name zu verknüpfen
+        // 1. Load all team athletes to map ID -> name
         db.collection("users")
             .whereEqualTo("teamID", teamId)
             .whereEqualTo("role", "Athlete")
@@ -75,7 +75,7 @@ public class TrainingDetailActivity extends AppCompatActivity {
                     }
                 }
 
-                // 2. Hole alle Workloads für dieses Training
+                // 2. Load all workloads for this session
                 db.collection("workloads")
                     .whereEqualTo("sessionID", sessionId)
                     .get()
@@ -84,13 +84,13 @@ public class TrainingDetailActivity extends AppCompatActivity {
                         for (DocumentSnapshot doc : workloadSnaps) {
                             Workload w = doc.toObject(Workload.class);
                             if (w != null) {
-                                String name = userNames.getOrDefault(w.getUserID(), "Unbekannt");
+                                String name = userNames.getOrDefault(w.getUserID(), "Unknown");
                                 workloadItemList.add(new WorkloadItem(name, w));
                             }
                         }
                         workloadAdapter.notifyDataSetChanged();
                     });
             })
-            .addOnFailureListener(e -> Toast.makeText(this, "Fehler: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+            .addOnFailureListener(e -> Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 }

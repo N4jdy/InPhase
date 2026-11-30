@@ -109,7 +109,7 @@ public class AthleteTrendsFragment extends Fragment {
         if (mAuth.getCurrentUser() == null) return;
         String athleteId = mAuth.getCurrentUser().getUid();
 
-        // 1. Lade Readiness Einträge
+        // 1. Load readiness entries
         db.collection("readiness")
           .whereEqualTo("userID", athleteId)
           .get()
@@ -127,7 +127,7 @@ public class AthleteTrendsFragment extends Fragment {
                   }
               }
 
-              // Lokal nach Datum absteigend sortieren
+              // Sort locally by date, newest first
               trendList.sort((r1, r2) -> {
                   if (r1.getDate() == null || r2.getDate() == null) return 0;
                   return r2.getDate().compareTo(r1.getDate());
@@ -139,11 +139,11 @@ public class AthleteTrendsFragment extends Fragment {
           })
           .addOnFailureListener(e -> {
               if (getContext() != null) {
-                  Toast.makeText(getContext(), "Fehler: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                  Toast.makeText(getContext(), "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
               }
           });
 
-        // 2. Lade Workload Einträge für Workload KPIs
+        // 2. Load workload entries for the workload KPIs
         db.collection("workloads")
           .whereEqualTo("userID", athleteId)
           .get()
@@ -175,11 +175,11 @@ public class AthleteTrendsFragment extends Fragment {
             tvKpiReadiness.setText("--");
         }
 
-        // Binde 7-Tage Wochen-Balkendiagramm (Montag bis Sonntag der aktuellen Woche)
+        // Bind the 7-day bar chart (Monday to Sunday of the current week)
         Calendar cal = Calendar.getInstance();
         cal.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY);
 
-        SimpleDateFormat dayNameSdf = new SimpleDateFormat("EEE", Locale.GERMAN);
+        SimpleDateFormat dayNameSdf = new SimpleDateFormat("EEE", Locale.ENGLISH);
         SimpleDateFormat dateKeySdf = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
 
         float maxBarHeightPx = 110 * getResources().getDisplayMetrics().density;
@@ -196,19 +196,19 @@ public class AthleteTrendsFragment extends Fragment {
                 int score = readiness.getReadinessScore();
                 tvBarScores[dayIndex].setText(String.format(Locale.getDefault(), "%d%%", score));
 
-                // Dynamische Höhe proportional zum Score
+                // Bar height proportional to the score
                 int heightPx = Math.max(12, (int) (maxBarHeightPx * (score / 100.0f)));
                 ViewGroup.LayoutParams params = barFills[dayIndex].getLayoutParams();
                 params.height = heightPx;
                 barFills[dayIndex].setLayoutParams(params);
 
-                // Tonal InPhase Green Farbpalette basierend auf Erholungs-Level
+                // Tonal InPhase green palette based on recovery level
                 if (score >= 75) {
-                    barFills[dayIndex].getBackground().setTint(Color.parseColor("#2D6A4F")); // Waldgrün (Peak)
+                    barFills[dayIndex].getBackground().setTint(Color.parseColor("#2D6A4F")); // Forest green (peak)
                 } else if (score >= 50) {
-                    barFills[dayIndex].getBackground().setTint(Color.parseColor("#52B788")); // Frisches Mint
+                    barFills[dayIndex].getBackground().setTint(Color.parseColor("#52B788")); // Fresh mint
                 } else {
-                    barFills[dayIndex].getBackground().setTint(Color.parseColor("#74C69D")); // Sanftes Mint
+                    barFills[dayIndex].getBackground().setTint(Color.parseColor("#74C69D")); // Soft mint
                 }
             } else {
                 tvBarScores[dayIndex].setText("--");

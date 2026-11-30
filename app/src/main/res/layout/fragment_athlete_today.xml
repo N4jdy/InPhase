@@ -35,7 +35,7 @@
                     android:id="@+id/tvAthleteGreeting"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="Hallo, Sandra!"
+                    tools:text="Hi, Sandra!"
                     android:textColor="@color/text_dark"
                     android:textSize="24sp"
                     android:textStyle="bold" />
@@ -47,7 +47,7 @@
                     android:layout_marginTop="2dp"
                     android:textColor="@color/text_light_gray"
                     android:textSize="14sp"
-                    tools:text="Heute, 25. Nov" />
+                    tools:text="Today, Nov 25" />
             </LinearLayout>
 
             <!-- Brand Icon -->
@@ -58,7 +58,7 @@
                 android:contentDescription="@null" />
         </LinearLayout>
 
-        <!-- TOP CARD: PROGNOSE & READINESS STATUS -->
+        <!-- TOP CARD: FORECAST & READINESS STATUS -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardPrognosis"
             android:layout_width="match_parent"
@@ -148,7 +148,7 @@
             </androidx.constraintlayout.widget.ConstraintLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- HORIZONTAL CALENDAR STRIP (Kalenderleiste) -->
+        <!-- HORIZONTAL CALENDAR STRIP -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvCalendarStrip"
             android:layout_width="match_parent"
@@ -159,7 +159,7 @@
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
             tools:listitem="@layout/item_calendar_day" />
 
-        <!-- SECTION: DEIN TAGESPLAN ("Your Plan") -->
+        <!-- SECTION: YOUR PLAN -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -251,7 +251,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical" />
 
-        <!-- 3. RATINGS / WORKLOAD ABFRAGEN LIST CONTAINER -->
+        <!-- 3. RATINGS / WORKLOAD PROMPTS LIST CONTAINER -->
         <LinearLayout
             android:id="@+id/layoutRatingsList"
             android:layout_width="match_parent"

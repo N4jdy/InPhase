@@ -38,7 +38,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Trainingsplanung"
+                        android:text="Training planning"
                         android:textColor="@color/text_dark"
                         android:textSize="28sp"
                         android:textStyle="bold" />
@@ -110,7 +110,7 @@
                             android:textColor="@color/text_dark"
                             android:textSize="18sp"
                             android:textStyle="bold"
-                            tools:text="März 2026" />
+                            tools:text="March 2026" />
 
                         <ImageButton
                             android:id="@+id/btnNextMonthCoach"
@@ -146,7 +146,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            tools:text="D"
+                            tools:text="T"
                             android:textColor="@color/text_light_gray"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -156,7 +156,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            tools:text="M"
+                            tools:text="W"
                             android:textColor="@color/text_light_gray"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -166,7 +166,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            tools:text="D"
+                            tools:text="T"
                             android:textColor="@color/text_light_gray"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -223,7 +223,7 @@
                 android:textColor="@color/text_dark"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                tools:text="Geplante Einheiten (25. Mär)" />
+                tools:text="Scheduled sessions (Mar 25)" />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvTrainings"

@@ -12,7 +12,7 @@ public class Team {
     private List<String> coachID = new ArrayList<>();
     private String inviteCode;
 
-    // Leerer Konstruktor für Firebase
+    // Empty constructor for Firebase
     public Team() {
     }
 
@@ -22,7 +22,7 @@ public class Team {
         this.inviteCode = inviteCode;
     }
 
-    // Getter und Setter
+    // Getters and setters
     public String getTeamID() { return teamID; }
     public void setTeamID(String teamID) { this.teamID = teamID; }
 

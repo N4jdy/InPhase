@@ -25,9 +25,9 @@ import java.util.Locale;
 import at.mci.inphase.model.DailyReadiness;
 
 /**
- * Aktivität für den täglichen Morning Check-in der Athleten.
- * Erfasst 5 subjektive Befindlichkeits-Kategorien (Schlaf, Ermüdung, Muskelkater, Stress, Stimmung),
- * berechnet den Tages-Readiness-Score (0-100%) und ordnet diesen einer Ampelfarbe (Grün, Gelb, Rot) zu.
+ * Activity for the athletes' daily morning check-in.
+ * Records 5 subjective well-being categories (sleep, fatigue, soreness, stress, mood),
+ * computes the daily readiness score (0-100%) and maps it to a traffic-light color (green, yellow, red).
  */
 public class DailyReadinessActivity extends AppCompatActivity {
 
@@ -52,7 +52,7 @@ public class DailyReadinessActivity extends AppCompatActivity {
         MaterialToolbar toolbar = findViewById(R.id.topAppBar);
         toolbar.setNavigationOnClickListener(v -> finish());
 
-        // UI-Referenzen
+        // UI references
         tgSleepQuality = findViewById(R.id.tgSleepQuality);
         tgFatigue = findViewById(R.id.tgFatigue);
         tgSoreness = findViewById(R.id.tgSoreness);
@@ -72,7 +72,7 @@ public class DailyReadinessActivity extends AppCompatActivity {
     }
 
     private void setupCycleSpinner() {
-        String[] cyclePhases = {"Bitte auswählen", "Menstruation", "Follikelphase", "Ovulation", "Lutealphase"};
+        String[] cyclePhases = {"Please select", "Menstruation", "Follicular", "Ovulation", "Luteal"};
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, cyclePhases);
         spCyclePhase.setAdapter(adapter);
     }
@@ -93,7 +93,7 @@ public class DailyReadinessActivity extends AppCompatActivity {
 
     private void submitDailyCheckin() {
         if (mAuth.getCurrentUser() == null) {
-            Toast.makeText(this, "Kein Nutzer angemeldet.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "No user logged in.", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -104,14 +104,14 @@ public class DailyReadinessActivity extends AppCompatActivity {
         int moodVal = getScoreFromToggleGroup(tgMood);
 
         if (sleepVal == 0 || fatigueVal == 0 || sorenessVal == 0 || stressVal == 0 || moodVal == 0) {
-            Toast.makeText(this, "Bitte bewerte alle 5 Kategorien des subjektiven Befindens.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Please rate all 5 well-being categories.", Toast.LENGTH_LONG).show();
             return;
         }
 
         pbCheckin.setVisibility(View.VISIBLE);
         btnSubmitCheckin.setEnabled(false);
 
-        // Score von 5 bis 25 auf 0 bis 100 normieren
+        // Normalize score from 5..25 to 0..100
         int totalSum = sleepVal + fatigueVal + sorenessVal + stressVal + moodVal;
         int readinessScore = (int) (((totalSum - 5) / 20.0) * 100);
 
@@ -152,7 +152,7 @@ public class DailyReadinessActivity extends AppCompatActivity {
         }
 
         String phase = spCyclePhase.getSelectedItem().toString();
-        if (!"Bitte auswählen".equals(phase)) {
+        if (!"Please select".equals(phase)) {
             entry.setMenstrualCyclePhase(phase);
         }
         entry.setCycleDataPrivate(switchCyclePrivate.isChecked());
@@ -160,13 +160,13 @@ public class DailyReadinessActivity extends AppCompatActivity {
         db.collection("readiness").document(readinessDocId).set(entry)
                 .addOnSuccessListener(aVoid -> {
                     pbCheckin.setVisibility(View.GONE);
-                    Toast.makeText(this, "Check-in gespeichert!", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Check-in saved!", Toast.LENGTH_LONG).show();
                     finish();
                 })
                 .addOnFailureListener(e -> {
                     pbCheckin.setVisibility(View.GONE);
                     btnSubmitCheckin.setEnabled(true);
-                    Toast.makeText(this, "Fehler beim Speichern: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Could not save: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 });
     }
 }

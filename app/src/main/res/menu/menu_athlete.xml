@@ -3,17 +3,17 @@
     <item
         android:id="@+id/nav_athlete_today"
         android:icon="@drawable/ic_heart_pulse"
-        android:title="Heute" />
+        android:title="Today" />
     <item
         android:id="@+id/nav_athlete_calendar"
         android:icon="@drawable/ic_checkin_calendar"
-        android:title="Kalender" />
+        android:title="Calendar" />
     <item
         android:id="@+id/nav_athlete_trends"
         android:icon="@drawable/ic_rpe_gauge"
-        android:title="Verlauf" />
+        android:title="Trends" />
     <item
         android:id="@+id/nav_athlete_profile"
         android:icon="@drawable/ic_runner"
-        android:title="Profil" />
+        android:title="Profile" />
 </menu>

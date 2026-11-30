@@ -45,7 +45,7 @@ public class TrainingAdapter extends RecyclerView.Adapter<TrainingAdapter.ViewHo
                 : typeText;
         holder.tvType.setText(details);
 
-        SimpleDateFormat timeSdf = new SimpleDateFormat("HH:mm 'Uhr'", Locale.getDefault());
+        SimpleDateFormat timeSdf = new SimpleDateFormat("HH:mm", Locale.getDefault());
         holder.tvTimeBadge.setText(timeSdf.format(new Date(session.getDateTime())));
 
         // Set type icon & colors
