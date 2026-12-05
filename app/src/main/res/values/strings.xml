@@ -110,7 +110,7 @@
     <string name="session_details_workloads">Logged workloads (RPE)</string>
     <string name="session_details_duration">Planned duration: %1$d min</string>
     <string name="session_details_duration_unknown">Planned duration not specified</string>
-    <string name="session_details_edit_locked">Only upcoming sessions without ratings can be edited.</string>
+    <string name="session_details_edit_locked">Only upcoming, non-cancelled sessions without ratings can be edited.</string>
     <string name="session_edit_title">Edit session</string>
     <string name="session_edit_save">Save changes</string>
     <string name="session_edit_success">Session updated successfully</string>
@@ -120,4 +120,19 @@
     <string name="session_edit_single_occurrence">Editing this session only. Other recurring sessions will not be affected.</string>
     <string name="session_edit_future_required">Select a start time in the future.</string>
     <string name="session_edit_load_error">Could not load session for editing.</string>
+
+    <string name="session_cancelled">Cancelled</string>
+    <string name="session_cancelled_by_coach">Cancelled by coach</string>
+    <string name="session_cancelled_reason">Reason: %1$s</string>
+    <string name="session_cancelled_status">Cancelled by coach\nReason: %1$s</string>
+    <string name="session_cancelled_not_rateable">Cancelled sessions cannot be rated.</string>
+    <string name="session_cancel_button">Cancel session</string>
+    <string name="session_cancel_dialog_title">Cancel this session?</string>
+    <string name="session_cancel_dialog_message">This session will be marked as cancelled for all athletes in your team.</string>
+    <string name="session_cancel_reason_hint">Reason (optional)</string>
+    <string name="session_cancel_confirm">Confirm cancellation</string>
+    <string name="session_cancel_keep">Keep session</string>
+    <string name="session_cancel_success">Session cancelled successfully</string>
+    <string name="session_cancel_locked">Only upcoming sessions without ratings can be cancelled.</string>
+    <string name="session_cancel_error">Could not cancel session: %1$s</string>
 </resources>

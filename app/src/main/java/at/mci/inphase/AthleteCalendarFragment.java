@@ -98,6 +98,17 @@ public class AthleteCalendarFragment extends Fragment {
             public void onItemClick(View view, int position) {
                 if (position >= 0 && position < dailyTrainings.size()) {
                     TrainingSession session = dailyTrainings.get(position);
+                    // Prevent rating of cancelled sessions
+                    if (session.isCancelled()) {
+
+                        Toast.makeText(
+                                requireContext(),
+                                R.string.session_cancelled_not_rateable,
+                                Toast.LENGTH_SHORT
+                        ).show();
+
+                        return;
+                    }
 
                     // Prevent rating before the scheduled end time
                     if (!session.canRateAt(System.currentTimeMillis())) {

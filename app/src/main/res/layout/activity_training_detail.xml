@@ -156,6 +156,23 @@
                         app:cornerRadius="12dp"
                         tools:visibility="visible" />
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCancelSession"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/session_cancel_button"
+                        android:textColor="@color/error_color"
+                        android:textAllCaps="false"
+                        android:visibility="gone"
+                        android:enabled="false"
+                        app:cornerRadius="12dp"
+                        app:strokeColor="@color/error_color"
+                        app:strokeWidth="1dp"
+                        tools:visibility="visible"
+                        tools:enabled="true" />
+
                 </LinearLayout>
 
             </com.google.android.material.card.MaterialCardView>

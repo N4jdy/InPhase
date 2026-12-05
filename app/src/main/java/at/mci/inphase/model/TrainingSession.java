@@ -12,6 +12,11 @@ public class TrainingSession {
     private String title;
     private String notes; // Optional
 
+    // Cancellation information
+    private boolean cancelled = false;
+    private String cancellationReason = "";
+    private long cancelledAt = 0L;
+
     // Empty constructor for Firebase
     public TrainingSession() {
     }
@@ -73,6 +78,30 @@ public class TrainingSession {
         this.notes = notes;
     }
 
+    public boolean isCancelled() {
+        return cancelled;
+    }
+
+    public void setCancelled(boolean cancelled) {
+        this.cancelled = cancelled;
+    }
+
+    public String getCancellationReason() {
+        return cancellationReason;
+    }
+
+    public void setCancellationReason(String cancellationReason) {
+        this.cancellationReason = cancellationReason;
+    }
+
+    public long getCancelledAt() {
+        return cancelledAt;
+    }
+
+    public void setCancelledAt(long cancelledAt) {
+        this.cancelledAt = cancelledAt;
+    }
+
     // Calculates the planned end time in milliseconds.
     public long calculateEndTime() {
         return dateTime + Math.max(0, plannedDuration) * 60_000L;
@@ -80,20 +109,23 @@ public class TrainingSession {
 
     // Determines whether the session is scheduled in the future.
     public boolean isUpcomingAt(long currentTimeMillis) {
-        return dateTime > 0
+        return !cancelled
+                && dateTime > 0
                 && currentTimeMillis < dateTime;
     }
 
     // Determines whether the session is currently in progress.
     public boolean isInProgressAt(long currentTimeMillis) {
-        return dateTime > 0
+        return !cancelled
+                && dateTime > 0
                 && currentTimeMillis >= dateTime
                 && currentTimeMillis < calculateEndTime();
     }
 
-    // Determines whether the planned session end has been reached.
+    // Determines whether the session is eligible for rating.
     public boolean canRateAt(long currentTimeMillis) {
-        return dateTime > 0
+        return !cancelled
+                && dateTime > 0
                 && currentTimeMillis >= calculateEndTime();
     }
 }

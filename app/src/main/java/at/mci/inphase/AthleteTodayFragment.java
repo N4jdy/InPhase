@@ -18,6 +18,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.graphics.Paint;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -583,6 +584,60 @@ public class AthleteTodayFragment extends Fragment {
         btnRateSession.setEnabled(false);
 
         layoutTrainingsList.addView(cardView);
+
+
+// Cancelled sessions remain visible but cannot be rated
+        if (session.isCancelled()) {
+
+            int grey = requireContext().getColor(R.color.text_light_gray);
+            int red = requireContext().getColor(R.color.error_color);
+
+            // Visually distinguish cancelled sessions
+            tvTitle.setPaintFlags(
+                    tvTitle.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG
+            );
+
+            tvTitle.setTextColor(grey);
+
+            imgIcon.setImageTintList(
+                    ColorStateList.valueOf(grey)
+            );
+
+            tvType.setText(R.string.session_cancelled);
+
+            tvType.setTextColor(red);
+
+            tvType.setBackgroundTintList(
+                    ColorStateList.valueOf(
+                            requireContext().getColor(R.color.status_red_bg)
+                    )
+            );
+
+            // Display cancellation information
+            String reason = session.getCancellationReason();
+
+            if (reason != null && !reason.trim().isEmpty()) {
+
+                tvRatingStatus.setText(getString(
+                        R.string.session_cancelled_status,
+                        reason
+                ));
+
+            } else {
+
+                tvRatingStatus.setText(
+                        R.string.session_cancelled_by_coach
+                );
+            }
+
+            tvRatingStatus.setTextColor(red);
+
+            btnRateSession.setEnabled(false);
+            btnRateSession.setVisibility(View.GONE);
+
+            return;
+        }
+
 
         // 5. Check whether the session has already been rated
         String workloadId = session.getSessionID() + "_" + userId;
