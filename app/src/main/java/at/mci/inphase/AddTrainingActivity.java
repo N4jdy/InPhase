@@ -22,6 +22,9 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.android.material.textfield.TextInputLayout;
+import com.google.firebase.firestore.Source;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.FirebaseFirestoreException;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -35,6 +38,10 @@ import at.mci.inphase.model.TrainingSession;
  * Configures date, time, session type, title, notes and recurrence.
  */
 public class AddTrainingActivity extends AppCompatActivity {
+    public static final String EXTRA_EDIT_SESSION_ID = "editSessionId";
+
+    private String editSessionId;
+    private String editTeamId;
 
     private Spinner spTrainingType, spRecurrence;
     private Button btnSelectDate, btnSelectTime, btnSaveTraining;
@@ -98,7 +105,145 @@ public class AddTrainingActivity extends AppCompatActivity {
         btnSelectDate.setOnClickListener(v -> showDatePicker());
         btnSelectTime.setOnClickListener(v -> showTimePicker());
         btnSaveTraining.setOnClickListener(v -> saveTrainingSession());
+
+        // Check whether we are creating or editing a session
+        editSessionId = getIntent().getStringExtra(EXTRA_EDIT_SESSION_ID);
+
+        if (!TextUtils.isEmpty(editSessionId)) {
+
+            toolbar.setTitle(R.string.session_edit_title);
+            btnSaveTraining.setText(R.string.session_edit_save);
+
+            // Editing affects only the selected session
+            spRecurrence.setSelection(0);
+            spRecurrence.setEnabled(false);
+            spRecurrence.setVisibility(View.GONE);
+            layoutRecurrenceCount.setVisibility(View.GONE);
+
+            TextView tvRecurrenceLabel =
+                    findViewById(R.id.tvRecurrenceLabel);
+
+            tvRecurrenceLabel.setText(
+                    R.string.session_edit_single_occurrence
+            );
+
+            btnSaveTraining.setEnabled(false);
+
+            loadEditableSession();
+        }
     }
+
+    private void loadEditableSession() {
+
+        db.collection("trainings")
+                .document(editSessionId)
+                .get(Source.SERVER)
+                .addOnSuccessListener(doc -> {
+
+                    if (isFinishing() || isDestroyed()) return;
+
+                    TrainingSession session =
+                            doc.toObject(TrainingSession.class);
+
+                    if (session == null ||
+                            TextUtils.isEmpty(session.getTeamID())) {
+
+                        closeEditForm(R.string.session_edit_load_error);
+                        return;
+                    }
+
+                    // Recheck whether the session is still upcoming
+                    if (!session.isUpcomingAt(System.currentTimeMillis())) {
+
+                        closeEditForm(R.string.session_details_edit_locked);
+                        return;
+                    }
+
+                    editTeamId = session.getTeamID();
+
+                    // Check whether ratings have already been submitted
+                    db.collection("workloads")
+                            .whereEqualTo("teamID", editTeamId)
+                            .whereEqualTo("sessionID", editSessionId)
+                            .limit(1)
+                            .get(Source.SERVER)
+                            .addOnSuccessListener(ratings -> {
+
+                                if (isFinishing() || isDestroyed()) return;
+
+                                if (!ratings.isEmpty() ||
+                                        !session.isUpcomingAt(
+                                                System.currentTimeMillis())) {
+
+                                    closeEditForm(
+                                            R.string.session_details_edit_locked
+                                    );
+                                    return;
+                                }
+
+                                // Pre-fill session title and notes
+                                etTrainingTitle.setText(session.getTitle());
+                                etTrainingNotes.setText(session.getNotes());
+
+                                // Select the existing training type
+                                for (int i = 0;
+                                     i < spTrainingType.getCount();
+                                     i++) {
+
+                                    if (spTrainingType.getItemAtPosition(i)
+                                            .equals(session.getSessionType())) {
+
+                                        spTrainingType.setSelection(i);
+                                        break;
+                                    }
+                                }
+
+                                // Restore scheduled date and time
+                                calendar.setTimeInMillis(
+                                        session.getDateTime()
+                                );
+
+                                // Restore planned duration if available
+                                if (session.getPlannedDuration() > 0) {
+
+                                    etPlannedDuration.setText(
+                                            String.valueOf(
+                                                    session.getPlannedDuration()
+                                            )
+                                    );
+
+                                } else {
+                                    etPlannedDuration.setText("");
+                                }
+
+                                updateDateTimeButtons();
+
+                                btnSaveTraining.setEnabled(true);
+                            })
+                            .addOnFailureListener(e ->
+                                    closeEditForm(
+                                            R.string.session_edit_load_error
+                                    )
+                            );
+                })
+                .addOnFailureListener(e ->
+                        closeEditForm(R.string.session_edit_load_error)
+                );
+    }
+
+    private void closeEditForm(int messageRes) {
+
+        if (isFinishing() || isDestroyed()) return;
+
+        Toast.makeText(
+                this,
+                messageRes,
+                Toast.LENGTH_SHORT
+        ).show();
+
+        finish();
+    }
+
 
     private void setupSpinners() {
         String[] types = {"Team_Training", "Match", "Gym", "Recovery", "Run"};
@@ -214,6 +359,12 @@ public class AddTrainingActivity extends AppCompatActivity {
             etPlannedDuration.requestFocus();
             return;
         }
+        // Update an existing session instead of creating a new one
+        if (!TextUtils.isEmpty(editSessionId)) {
+
+            saveEditedSession(title, notes, type, plannedDuration);
+            return;
+        }
 
         final int count;
         if (!"Once".equals(recurrence)) {
@@ -274,4 +425,133 @@ public class AddTrainingActivity extends AppCompatActivity {
             Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         });
     }
+
+    private void saveEditedSession(
+            String title,
+            String notes,
+            String type,
+            int plannedDuration) {
+
+        if (mAuth.getCurrentUser() == null ||
+                TextUtils.isEmpty(editTeamId)) {
+            return;
+        }
+
+        final long newDateTime = calendar.getTimeInMillis();
+        final String teamId = editTeamId;
+
+        // The new scheduled start must be in the future
+        if (newDateTime <= System.currentTimeMillis()) {
+
+            Toast.makeText(
+                    this,
+                    R.string.session_edit_future_required,
+                    Toast.LENGTH_SHORT
+            ).show();
+
+            return;
+        }
+
+        btnSaveTraining.setEnabled(false);
+
+        DocumentReference sessionRef = db.collection("trainings")
+                .document(editSessionId);
+
+        final String lockedMessage =
+                getString(R.string.session_details_edit_locked);
+
+        final String futureMessage =
+                getString(R.string.session_edit_future_required);
+
+        // Recheck whether any ratings have been submitted
+        db.collection("workloads")
+                .whereEqualTo("teamID", teamId)
+                .whereEqualTo("sessionID", editSessionId)
+                .limit(1)
+                .get(Source.SERVER)
+                .addOnSuccessListener(ratings -> {
+
+                    if (!ratings.isEmpty()) {
+
+                        closeEditForm(
+                                R.string.session_details_edit_locked
+                        );
+                        return;
+                    }
+
+                    // Read and update the existing session in a transaction
+                    db.runTransaction(transaction -> {
+
+                                TrainingSession currentSession =
+                                        transaction.get(sessionRef)
+                                                .toObject(TrainingSession.class);
+
+                                long now = System.currentTimeMillis();
+
+                                // Verify that the original session is still editable
+                                if (currentSession == null ||
+                                        !teamId.equals(currentSession.getTeamID()) ||
+                                        !currentSession.isUpcomingAt(now)) {
+
+                                    throw new FirebaseFirestoreException(
+                                            lockedMessage,
+                                            FirebaseFirestoreException.Code
+                                                    .FAILED_PRECONDITION
+                                    );
+                                }
+
+                                if (newDateTime <= now) {
+
+                                    throw new FirebaseFirestoreException(
+                                            futureMessage,
+                                            FirebaseFirestoreException.Code
+                                                    .FAILED_PRECONDITION
+                                    );
+                                }
+
+                                // Update only the editable fields
+                                transaction.update(
+                                        sessionRef,
+                                        "title", title,
+                                        "notes", notes,
+                                        "sessionType", type,
+                                        "dateTime", newDateTime,
+                                        "plannedDuration", plannedDuration
+                                );
+
+                                return null;
+                            })
+                            .addOnSuccessListener(result -> {
+
+                                Toast.makeText(
+                                        this,
+                                        R.string.session_edit_success,
+                                        Toast.LENGTH_SHORT
+                                ).show();
+
+                                finish();
+                            })
+                            .addOnFailureListener(e -> {
+
+                                btnSaveTraining.setEnabled(true);
+
+                                Toast.makeText(
+                                        this,
+                                        "Error: " + e.getMessage(),
+                                        Toast.LENGTH_LONG
+                                ).show();
+                            });
+                })
+                .addOnFailureListener(e -> {
+
+                    btnSaveTraining.setEnabled(true);
+
+                    Toast.makeText(
+                            this,
+                            "Error: " + e.getMessage(),
+                            Toast.LENGTH_LONG
+                    ).show();
+                });
+    }
+
 }

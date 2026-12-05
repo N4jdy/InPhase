@@ -98,5 +98,26 @@
     <string name="session_time_range_duration">%1$s – %2$s • %3$d min</string>
     <string name="session_rating_legacy_upcoming">Available after session start</string>
 
+    <string name="session_details_title">Session details</string>
+    <string name="session_details_loading">Loading session details...</string>
+    <string name="session_details_load_error">Could not load session details</string>
+    <string name="session_details_edit">Edit session</string>
+    <string name="session_details_upcoming">Upcoming session</string>
+    <string name="session_details_in_progress">Session in progress</string>
+    <string name="session_details_finished">Scheduled end time passed</string>
+    <string name="session_details_no_notes">No notes provided</string>
+    <string name="session_details_no_ratings">No ratings submitted yet</string>
+    <string name="session_details_workloads">Logged workloads (RPE)</string>
+    <string name="session_details_duration">Planned duration: %1$d min</string>
+    <string name="session_details_duration_unknown">Planned duration not specified</string>
+    <string name="session_details_edit_locked">Only upcoming sessions without ratings can be edited.</string>
+    <string name="session_edit_title">Edit session</string>
+    <string name="session_edit_save">Save changes</string>
+    <string name="session_edit_success">Session updated successfully</string>
+    <string name="session_details_ratings_loading">Loading athlete ratings...</string>
+    <string name="session_details_ratings_error">Could not load athlete ratings</string>
 
+    <string name="session_edit_single_occurrence">Editing this session only. Other recurring sessions will not be affected.</string>
+    <string name="session_edit_future_required">Select a start time in the future.</string>
+    <string name="session_edit_load_error">Could not load session for editing.</string>
 </resources>
