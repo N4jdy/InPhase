@@ -46,7 +46,25 @@ public class TrainingAdapter extends RecyclerView.Adapter<TrainingAdapter.ViewHo
         holder.tvType.setText(details);
 
         SimpleDateFormat timeSdf = new SimpleDateFormat("HH:mm", Locale.getDefault());
-        holder.tvTimeBadge.setText(timeSdf.format(new Date(session.getDateTime())));
+        String startTime = timeSdf.format(
+                new Date(session.getDateTime())
+        );
+
+        if (session.getPlannedDuration() > 0) {
+            String endTime = timeSdf.format(
+                    new Date(session.calculateEndTime())
+            );
+
+            holder.tvTimeBadge.setText(
+                    holder.itemView.getContext().getString(
+                            R.string.session_time_range,
+                            startTime,
+                            endTime
+                    )
+            );
+        } else {
+            holder.tvTimeBadge.setText(startTime);
+        }
 
         // Set type icon & colors
         int iconColor = MonthCalendarAdapter.getTrainingColor(type);

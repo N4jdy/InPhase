@@ -99,7 +99,7 @@ public class AthleteCalendarFragment extends Fragment {
                 if (position >= 0 && position < dailyTrainings.size()) {
                     TrainingSession session = dailyTrainings.get(position);
 
-                    // Prevent rating before the scheduled start time
+                    // Prevent rating before the scheduled end time
                     if (!session.canRateAt(System.currentTimeMillis())) {
                         Toast.makeText(
                                 requireContext(),

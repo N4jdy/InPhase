@@ -548,7 +548,25 @@ public class AthleteTodayFragment extends Fragment {
         SimpleDateFormat sdf = new SimpleDateFormat(
                 "HH:mm", Locale.getDefault()
         );
-        tvTime.setText(sdf.format(new Date(session.getDateTime())));
+
+        String startTime = sdf.format(new Date(session.getDateTime()));
+
+        if (session.getPlannedDuration() > 0) {
+
+            String endTime = sdf.format(
+                    new Date(session.calculateEndTime())
+            );
+
+            tvTime.setText(getString(
+                    R.string.session_time_range_duration,
+                    startTime,
+                    endTime,
+                    session.getPlannedDuration()
+            ));
+
+        } else {
+            tvTime.setText(startTime);
+        }
 
         // Display optional training notes
         if (session.getNotes() != null && !session.getNotes().isEmpty()) {
@@ -588,6 +606,7 @@ public class AthleteTodayFragment extends Fragment {
                     }
 
                     DocumentSnapshot workloadDoc = task.getResult();
+                    long now = System.currentTimeMillis();
 
                     if (workloadDoc.exists()) {
 
@@ -616,18 +635,31 @@ public class AthleteTodayFragment extends Fragment {
 
                         btnRateSession.setVisibility(View.GONE);
 
-                    } else if (!session.canRateAt(System.currentTimeMillis())) {
+                    } else if (session.isUpcomingAt(now)) {
 
                         // STATE 2: Upcoming session
-                        tvRatingStatus.setText(
-                                R.string.session_rating_upcoming
+                        if (session.getPlannedDuration() > 0) {
+                            tvRatingStatus.setText(R.string.session_rating_upcoming);
+                        } else {
+                            tvRatingStatus.setText(R.string.session_rating_legacy_upcoming);
+                        }
+
+                        btnRateSession.setVisibility(View.GONE);
+
+                    } else if (session.isInProgressAt(now)) {
+
+                        // STATE 3: Session in progress
+                        tvRatingStatus.setText(R.string.session_rating_in_progress);
+
+                        tvRatingStatus.setTextColor(
+                                requireContext().getColor(R.color.text_light_gray)
                         );
 
                         btnRateSession.setVisibility(View.GONE);
 
-                    } else {
+                    } else if (session.canRateAt(now)) {
 
-                        // STATE 3: Rating pending
+                        // STATE 4: Rating pending
                         tvRatingStatus.setText(
                                 R.string.session_rating_pending
                         );

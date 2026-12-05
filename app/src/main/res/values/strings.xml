@@ -80,8 +80,8 @@
     <string name="status_low">Low recovery</string>
     <string name="status_checkin_pending">No check-in today yet</string>
     <string name="error_unknown_role">Your account has no valid role. Please contact your coach.</string>
-    <string name="session_rating_not_available">You can only rate a session after it has started.</string>
-    <string name="session_rating_upcoming">Available after session start</string>
+    <string name="session_rating_not_available">You can only rate a session after its scheduled end time.</string>
+    <string name="session_rating_upcoming">Upcoming - available after session end</string>
 
     <string name="session_rate_button">Rate session</string>
     <string name="session_rating_pending">Rating pending</string>
@@ -92,4 +92,11 @@
     <string name="planned_duration_hint">Planned duration (minutes)</string>
     <string name="planned_duration_error">Enter a duration between 1 and 1440 minutes</string>
     <string name="planned_end_time">Planned end: %1$s</string>
+
+    <string name="session_rating_in_progress">Session in progress</string>
+    <string name="session_time_range">%1$s – %2$s</string>
+    <string name="session_time_range_duration">%1$s – %2$s • %3$d min</string>
+    <string name="session_rating_legacy_upcoming">Available after session start</string>
+
+
 </resources>

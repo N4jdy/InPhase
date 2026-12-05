@@ -17,14 +17,29 @@ public class TrainingSession {
     }
 
     // Getters and setters
-    public String getSessionID() { return sessionID; }
-    public void setSessionID(String sessionID) { this.sessionID = sessionID; }
+    public String getSessionID() {
+        return sessionID;
+    }
 
-    public String getTeamID() { return teamID; }
-    public void setTeamID(String teamID) { this.teamID = teamID; }
+    public void setSessionID(String sessionID) {
+        this.sessionID = sessionID;
+    }
 
-    public long getDateTime() { return dateTime; }
-    public void setDateTime(long dateTime) { this.dateTime = dateTime; }
+    public String getTeamID() {
+        return teamID;
+    }
+
+    public void setTeamID(String teamID) {
+        this.teamID = teamID;
+    }
+
+    public long getDateTime() {
+        return dateTime;
+    }
+
+    public void setDateTime(long dateTime) {
+        this.dateTime = dateTime;
+    }
 
     public int getPlannedDuration() {
         return plannedDuration;
@@ -33,22 +48,53 @@ public class TrainingSession {
     public void setPlannedDuration(int plannedDuration) {
         this.plannedDuration = plannedDuration;
     }
-    public String getSessionType() { return sessionType; }
-    public void setSessionType(String sessionType) { this.sessionType = sessionType; }
 
-    public String getTitle() { return title; }
-    public void setTitle(String title) { this.title = title; }
+    public String getSessionType() {
+        return sessionType;
+    }
 
-    public String getNotes() { return notes; }
-    public void setNotes(String notes) { this.notes = notes; }
+    public void setSessionType(String sessionType) {
+        this.sessionType = sessionType;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
+    }
 
     // Calculates the planned end time in milliseconds.
     public long calculateEndTime() {
         return dateTime + Math.max(0, plannedDuration) * 60_000L;
     }
-    // Determines whether the scheduled start time has passed.
+
+    // Determines whether the session is scheduled in the future.
+    public boolean isUpcomingAt(long currentTimeMillis) {
+        return dateTime > 0
+                && currentTimeMillis < dateTime;
+    }
+
+    // Determines whether the session is currently in progress.
+    public boolean isInProgressAt(long currentTimeMillis) {
+        return dateTime > 0
+                && currentTimeMillis >= dateTime
+                && currentTimeMillis < calculateEndTime();
+    }
+
+    // Determines whether the planned session end has been reached.
     public boolean canRateAt(long currentTimeMillis) {
         return dateTime > 0
-                && currentTimeMillis >= dateTime;
+                && currentTimeMillis >= calculateEndTime();
     }
 }
+
