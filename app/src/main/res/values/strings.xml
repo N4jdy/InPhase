@@ -88,4 +88,8 @@
     <string name="session_rating_loading">Checking rating status...</string>
     <string name="session_rating_load_error">Could not load rating status</string>
     <string name="session_rating_summary">Rated ✓ • RPE %1$d/10\nDuration: %2$d min • Load: %3$d AU</string>
+
+    <string name="planned_duration_hint">Planned duration (minutes)</string>
+    <string name="planned_duration_error">Enter a duration between 1 and 1440 minutes</string>
+    <string name="planned_end_time">Planned end: %1$s</string>
 </resources>

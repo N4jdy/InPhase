@@ -12,16 +12,21 @@ import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.text.Editable;
+import android.text.TextWatcher;
+
 
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
+import java.util.Date;
 
 import at.mci.inphase.model.TrainingSession;
 
@@ -33,12 +38,16 @@ public class AddTrainingActivity extends AppCompatActivity {
 
     private Spinner spTrainingType, spRecurrence;
     private Button btnSelectDate, btnSelectTime, btnSaveTraining;
-    private TextView tvSelectedDateTime;
-    private EditText etTrainingTitle, etTrainingNotes, etRecurrenceCount;
+    private TextView tvSelectedDateTime, tvPlannedEndTime;
+    private EditText etTrainingTitle, etTrainingNotes, etRecurrenceCount, etPlannedDuration;
+
+    private TextInputLayout layoutRecurrenceCount;
 
     private Calendar calendar;
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
+
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -59,11 +68,32 @@ public class AddTrainingActivity extends AppCompatActivity {
         tvSelectedDateTime = findViewById(R.id.tvSelectedDateTime);
         spRecurrence = findViewById(R.id.spRecurrence);
         etRecurrenceCount = findViewById(R.id.etRecurrenceCount);
+        layoutRecurrenceCount = findViewById(R.id.layoutRecurrenceCount);
         etTrainingNotes = findViewById(R.id.etTrainingNotes);
         btnSaveTraining = findViewById(R.id.btnSaveTraining);
+        etPlannedDuration = findViewById(R.id.etPlannedDuration);
+        tvPlannedEndTime = findViewById(R.id.tvPlannedEndTime);
 
         setupSpinners();
         updateDateTimeButtons();
+
+        etPlannedDuration.addTextChangedListener(new TextWatcher() {
+
+            @Override
+            public void beforeTextChanged(
+                    CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(
+                    CharSequence s, int start, int before, int count) {
+                updatePlannedEndTime();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
 
         btnSelectDate.setOnClickListener(v -> showDatePicker());
         btnSelectTime.setOnClickListener(v -> showTimePicker());
@@ -83,9 +113,9 @@ public class AddTrainingActivity extends AppCompatActivity {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                 if (position > 0) {
-                    etRecurrenceCount.setVisibility(View.VISIBLE);
+                    layoutRecurrenceCount.setVisibility(View.VISIBLE);
                 } else {
-                    etRecurrenceCount.setVisibility(View.GONE);
+                    layoutRecurrenceCount.setVisibility(View.GONE);
                 }
             }
 
@@ -120,8 +150,50 @@ public class AddTrainingActivity extends AppCompatActivity {
 
         SimpleDateFormat sdfFull = new SimpleDateFormat("EEEE, MMMM d, yyyy - HH:mm", Locale.ENGLISH);
         tvSelectedDateTime.setText(sdfFull.format(calendar.getTime()));
+        updatePlannedEndTime();
+    }
+    // Returns the planned duration or -1 if the input is invalid.
+    private int readPlannedDuration() {
+        String input = etPlannedDuration.getText().toString().trim();
+
+        try {
+            int duration = Integer.parseInt(input);
+
+            if (duration >= 1 && duration <= 1440) {
+                return duration;
+            }
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+
+        return -1;
     }
 
+    // Updates the displayed end time based on the planned duration.
+    private void updatePlannedEndTime() {
+        int duration = readPlannedDuration();
+
+        if (duration == -1) {
+            tvPlannedEndTime.setVisibility(View.GONE);
+            return;
+        }
+
+        long startTime = calendar.getTimeInMillis();
+        long endTime = startTime + duration * 60_000L;
+
+        SimpleDateFormat sdf = new SimpleDateFormat(
+                "dd.MM.yyyy, HH:mm",
+                Locale.getDefault()
+        );
+
+        String formattedEndTime = sdf.format(new Date(endTime));
+
+        tvPlannedEndTime.setText(
+                getString(R.string.planned_end_time, formattedEndTime)
+        );
+
+        tvPlannedEndTime.setVisibility(View.VISIBLE);
+    }
     private void saveTrainingSession() {
         String title = etTrainingTitle.getText().toString().trim();
         String notes = etTrainingNotes.getText().toString().trim();
@@ -130,6 +202,16 @@ public class AddTrainingActivity extends AppCompatActivity {
 
         if (TextUtils.isEmpty(title)) {
             Toast.makeText(this, "Please enter a title", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        final int plannedDuration = readPlannedDuration();
+
+        if (plannedDuration == -1) {
+            etPlannedDuration.setError(
+                    getString(R.string.planned_duration_error)
+            );
+            etPlannedDuration.requestFocus();
             return;
         }
 
@@ -176,6 +258,7 @@ public class AddTrainingActivity extends AppCompatActivity {
                         break;
                 }
                 session.setDateTime(sessionCal.getTimeInMillis());
+                session.setPlannedDuration(plannedDuration);
 
                 session.setSessionType(type);
                 session.setTitle(title);

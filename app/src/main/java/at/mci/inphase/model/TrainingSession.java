@@ -7,6 +7,7 @@ public class TrainingSession {
     private String sessionID;
     private String teamID;
     private long dateTime; // Timestamp
+    private int plannedDuration; // Planned duration in minutes
     private String sessionType; // "Team_Training", "Match", "Gym", "Recovery", "Run"
     private String title;
     private String notes; // Optional
@@ -25,6 +26,13 @@ public class TrainingSession {
     public long getDateTime() { return dateTime; }
     public void setDateTime(long dateTime) { this.dateTime = dateTime; }
 
+    public int getPlannedDuration() {
+        return plannedDuration;
+    }
+
+    public void setPlannedDuration(int plannedDuration) {
+        this.plannedDuration = plannedDuration;
+    }
     public String getSessionType() { return sessionType; }
     public void setSessionType(String sessionType) { this.sessionType = sessionType; }
 
@@ -34,6 +42,10 @@ public class TrainingSession {
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
 
+    // Calculates the planned end time in milliseconds.
+    public long calculateEndTime() {
+        return dateTime + Math.max(0, plannedDuration) * 60_000L;
+    }
     // Determines whether the scheduled start time has passed.
     public boolean canRateAt(long currentTimeMillis) {
         return dateTime > 0
