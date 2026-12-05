@@ -33,4 +33,10 @@ public class TrainingSession {
 
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
+
+    // Determines whether the scheduled start time has passed.
+    public boolean canRateAt(long currentTimeMillis) {
+        return dateTime > 0
+                && currentTimeMillis >= dateTime;
+    }
 }

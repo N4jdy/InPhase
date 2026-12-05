@@ -20,6 +20,7 @@ import java.util.Locale;
 
 import at.mci.inphase.health.DailyStatusSync;
 import at.mci.inphase.model.Workload;
+import at.mci.inphase.model.TrainingSession;
 
 /**
  * Activity for athletes to rate completed sessions.
@@ -189,8 +190,18 @@ public class RateSessionActivity extends AppCompatActivity {
                     throw new IllegalStateException("Session not found");
                 }
                 workload.setTeamID(session.getString("teamID"));
-                Long dateTime = session.getLong("dateTime");
-                workload.setSessionDate(dateTime == null ? System.currentTimeMillis() : dateTime);
+
+                // Validate session eligibility before saving the workload
+                TrainingSession trainingSession = session.toObject(TrainingSession.class);
+
+                if (trainingSession == null ||
+                        !trainingSession.canRateAt(System.currentTimeMillis())) {
+                    throw new IllegalStateException(
+                            getString(R.string.session_rating_not_available)
+                    );
+                }
+
+                workload.setSessionDate(trainingSession.getDateTime());
                 return db.collection("workloads").document(workloadId).set(workload);
             })
             .addOnSuccessListener(aVoid -> {

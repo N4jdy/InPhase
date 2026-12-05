@@ -624,6 +624,16 @@ public class AthleteTodayFragment extends Fragment {
 
                 boxRatingStatus.setBackgroundResource(R.drawable.bg_checkbox_done);
                 tvCheckmark.setVisibility(View.VISIBLE);
+
+            } else if (!session.canRateAt(System.currentTimeMillis())) {
+                // Upcoming session: rating is not available yet
+                ratingCard.setAlpha(0.5f);
+                ratingCard.setClickable(false);
+                tvSub.setText(R.string.session_rating_upcoming);
+
+                boxRatingStatus.setBackgroundResource(R.drawable.bg_checkbox_pending);
+                tvCheckmark.setVisibility(View.GONE);
+
             } else {
                 ratingCard.setAlpha(1.0f);
                 ratingCard.setClickable(true);

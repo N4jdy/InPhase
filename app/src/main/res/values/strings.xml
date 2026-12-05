@@ -80,4 +80,6 @@
     <string name="status_low">Low recovery</string>
     <string name="status_checkin_pending">No check-in today yet</string>
     <string name="error_unknown_role">Your account has no valid role. Please contact your coach.</string>
+    <string name="session_rating_not_available">You can only rate a session after it has started.</string>
+    <string name="session_rating_upcoming">Available after session start</string>
 </resources>

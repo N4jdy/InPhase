@@ -93,16 +93,29 @@ public class AthleteCalendarFragment extends Fragment {
 
         // Click training item -> Open RateSessionActivity
         rvAthleteTrainings.addOnItemTouchListener(new RecyclerItemClickListener(getContext(), rvAthleteTrainings, new RecyclerItemClickListener.OnItemClickListener() {
+
             @Override
             public void onItemClick(View view, int position) {
                 if (position >= 0 && position < dailyTrainings.size()) {
                     TrainingSession session = dailyTrainings.get(position);
+
+                    // Prevent rating before the scheduled start time
+                    if (!session.canRateAt(System.currentTimeMillis())) {
+                        Toast.makeText(
+                                requireContext(),
+                                R.string.session_rating_not_available,
+                                Toast.LENGTH_SHORT
+                        ).show();
+                        return;
+                    }
+
                     Intent intent = new Intent(getActivity(), RateSessionActivity.class);
                     intent.putExtra("sessionId", session.getSessionID());
                     intent.putExtra("trainingTitle", session.getTitle());
                     startActivity(intent);
                 }
             }
+
 
             @Override
             public void onLongItemClick(View view, int position) {}
