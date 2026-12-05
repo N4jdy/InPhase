@@ -52,6 +52,9 @@ import at.mci.inphase.health.status.StatusLevel;
 import at.mci.inphase.health.status.StatusResult;
 import at.mci.inphase.model.TrainingSession;
 
+
+import com.google.android.material.button.MaterialButton;
+import java.util.Comparator;
 /**
  * Athlete home screen: recovery card (status from {@link DailyStatusSync}), last night's
  * vitals, the week strip, today's check-in and the sessions to rate.
@@ -95,7 +98,6 @@ public class AthleteTodayFragment extends Fragment {
     private TextView tvCheckinCheckmark;
 
     private LinearLayout layoutTrainingsList;
-    private LinearLayout layoutRatingsList;
     private MaterialCardView cardEmptyState;
 
     private FirebaseAuth mAuth;
@@ -136,7 +138,6 @@ public class AthleteTodayFragment extends Fragment {
         tvCheckinCheckmark = view.findViewById(R.id.tvCheckinCheckmark);
 
         layoutTrainingsList = view.findViewById(R.id.layoutTrainingsList);
-        layoutRatingsList = view.findViewById(R.id.layoutRatingsList);
         cardEmptyState = view.findViewById(R.id.cardEmptyState);
 
         setupCalendarStrip();
@@ -469,7 +470,6 @@ public class AthleteTodayFragment extends Fragment {
 
     private void loadTrainingsAndRatingsForSelectedDate(String teamId, String userId) {
         layoutTrainingsList.removeAllViews();
-        layoutRatingsList.removeAllViews();
 
         db.collection("trainings")
             .whereEqualTo("teamID", teamId)
@@ -490,28 +490,46 @@ public class AthleteTodayFragment extends Fragment {
                     }
                 }
 
+                // Sort training sessions chronologically
+                matchingSessions.sort(
+                        Comparator.comparingLong(TrainingSession::getDateTime)
+                );
+
                 if (matchingSessions.isEmpty()) {
                     cardEmptyState.setVisibility(View.VISIBLE);
                 } else {
                     cardEmptyState.setVisibility(View.GONE);
+
                     for (TrainingSession session : matchingSessions) {
-                        addTrainingCardToPlan(session);
-                        addRatingCardToPlan(session, userId);
+                        addSessionCardToPlan(session, userId);
                     }
                 }
             });
     }
 
-    private void addTrainingCardToPlan(TrainingSession session) {
-        if (getContext() == null) return;
-        View cardView = LayoutInflater.from(getContext()).inflate(R.layout.item_athlete_plan_training, layoutTrainingsList, false);
 
+    private void addSessionCardToPlan(TrainingSession session, String userId) {
+        if (getContext() == null) return;
+
+        View cardView = LayoutInflater.from(getContext()).inflate(
+                R.layout.item_athlete_plan_training,
+                layoutTrainingsList,
+                false
+        );
+
+        // 1. Connect the training information views
         ImageView imgIcon = cardView.findViewById(R.id.imgPlanTrainingIcon);
         TextView tvTitle = cardView.findViewById(R.id.tvPlanTrainingTitle);
         TextView tvType = cardView.findViewById(R.id.tvPlanTrainingType);
         TextView tvTime = cardView.findViewById(R.id.tvPlanTrainingTime);
         TextView tvNotes = cardView.findViewById(R.id.tvPlanTrainingNotes);
 
+        // 2. Connect the rating section
+        LinearLayout layoutRating = cardView.findViewById(R.id.layoutSessionRating);
+        TextView tvRatingStatus = cardView.findViewById(R.id.tvSessionRatingStatus);
+        MaterialButton btnRateSession = cardView.findViewById(R.id.btnRateSession);
+
+        // 3. Display training information
         tvTitle.setText(session.getTitle());
 
         String type = session.getSessionType();
@@ -527,9 +545,12 @@ public class AthleteTodayFragment extends Fragment {
         tvType.setBackgroundTintList(ColorStateList.valueOf(iconBgColor));
         tvType.setTextColor(iconColor);
 
-        SimpleDateFormat sdf = new SimpleDateFormat("HH:mm", Locale.getDefault());
+        SimpleDateFormat sdf = new SimpleDateFormat(
+                "HH:mm", Locale.getDefault()
+        );
         tvTime.setText(sdf.format(new Date(session.getDateTime())));
 
+        // Display optional training notes
         if (session.getNotes() != null && !session.getNotes().isEmpty()) {
             tvNotes.setVisibility(View.VISIBLE);
             tvNotes.setText(session.getNotes());
@@ -537,122 +558,98 @@ public class AthleteTodayFragment extends Fragment {
             tvNotes.setVisibility(View.GONE);
         }
 
+        // 4. Initialize rating section
+        layoutRating.setVisibility(View.VISIBLE);
+        tvRatingStatus.setText(R.string.session_rating_loading);
+        btnRateSession.setVisibility(View.GONE);
+        btnRateSession.setEnabled(false);
+
         layoutTrainingsList.addView(cardView);
-    }
 
-    private void addRatingCardToPlan(TrainingSession session, String userId) {
-        if (getContext() == null) return;
-
-        float density = getResources().getDisplayMetrics().density;
-
-        MaterialCardView ratingCard = new MaterialCardView(getContext());
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.setMargins(0, 0, 0, (int) (12 * density));
-        ratingCard.setLayoutParams(params);
-        ratingCard.setRadius(16 * density);
-        ratingCard.setCardElevation(2 * density);
-        ratingCard.setStrokeColor(Color.parseColor("#D8E2DC"));
-        ratingCard.setStrokeWidth((int) density);
-        ratingCard.setCardBackgroundColor(Color.WHITE);
-
-        LinearLayout content = new LinearLayout(getContext());
-        content.setOrientation(LinearLayout.HORIZONTAL);
-        content.setPadding((int) (16 * density), (int) (16 * density), (int) (16 * density), (int) (16 * density));
-        content.setGravity(Gravity.CENTER_VERTICAL);
-
-        ImageView icon = new ImageView(getContext());
-        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams((int) (28 * density), (int) (28 * density));
-        icon.setLayoutParams(iconParams);
-        icon.setImageResource(android.R.drawable.ic_menu_recent_history);
-        icon.setColorFilter(Color.parseColor("#2D6A4F"));
-
-        LinearLayout textLayout = new LinearLayout(getContext());
-        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-        textParams.setMargins((int) (14 * density), 0, 0, 0);
-        textLayout.setLayoutParams(textParams);
-        textLayout.setOrientation(LinearLayout.VERTICAL);
-
-        TextView tvTitle = new TextView(getContext());
-        tvTitle.setText(getString(R.string.rate_session_title, session.getTitle()));
-        tvTitle.setTextSize(16);
-        tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
-        tvTitle.setTextColor(Color.parseColor("#212529"));
-
-        TextView tvSub = new TextView(getContext());
-        tvSub.setText(getString(R.string.rate_pending_sub));
-        tvSub.setTextSize(13);
-        tvSub.setTextColor(Color.parseColor("#6C757D"));
-
-        textLayout.addView(tvTitle);
-        textLayout.addView(tvSub);
-
-        // Uniform 26dp Checkbox Status Box
-        FrameLayout boxRatingStatus = new FrameLayout(getContext());
-        LinearLayout.LayoutParams boxParams = new LinearLayout.LayoutParams((int) (26 * density), (int) (26 * density));
-        boxRatingStatus.setLayoutParams(boxParams);
-        boxRatingStatus.setBackgroundResource(R.drawable.bg_checkbox_pending);
-
-        TextView tvCheckmark = new TextView(getContext());
-        FrameLayout.LayoutParams checkParams = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        checkParams.gravity = Gravity.CENTER;
-        tvCheckmark.setLayoutParams(checkParams);
-        tvCheckmark.setText(getString(R.string.checkmark_symbol));
-        tvCheckmark.setTextColor(Color.WHITE);
-        tvCheckmark.setTextSize(14);
-        tvCheckmark.setTypeface(null, android.graphics.Typeface.BOLD);
-        tvCheckmark.setVisibility(View.GONE);
-
-        boxRatingStatus.addView(tvCheckmark);
-
-        content.addView(icon);
-        content.addView(textLayout);
-        content.addView(boxRatingStatus);
-        ratingCard.addView(content);
-
-        // Check if workload already exists for this training
+        // 5. Check whether the session has already been rated
         String workloadId = session.getSessionID() + "_" + userId;
-        db.collection("workloads").document(workloadId).get().addOnCompleteListener(task -> {
-            if (task.isSuccessful() && task.getResult() != null && task.getResult().exists()) {
-                Long rpe = task.getResult().getLong("rpeScore");
-                int rpeVal = rpe != null ? rpe.intValue() : 0;
 
-                ratingCard.setClickable(false);
-                ratingCard.setAlpha(0.85f);
-                tvSub.setText(getString(R.string.rate_done_sub, rpeVal));
+        db.collection("workloads")
+                .document(workloadId)
+                .get()
+                .addOnCompleteListener(task -> {
 
-                boxRatingStatus.setBackgroundResource(R.drawable.bg_checkbox_done);
-                tvCheckmark.setVisibility(View.VISIBLE);
+                    if (!isAdded() || getView() == null ||
+                            cardView.getParent() != layoutTrainingsList) {
+                        return;
+                    }
 
-            } else if (!session.canRateAt(System.currentTimeMillis())) {
-                // Upcoming session: rating is not available yet
-                ratingCard.setAlpha(0.5f);
-                ratingCard.setClickable(false);
-                tvSub.setText(R.string.session_rating_upcoming);
+                    // Database request failed
+                    if (!task.isSuccessful() || task.getResult() == null) {
+                        tvRatingStatus.setText(
+                                R.string.session_rating_load_error
+                        );
+                        return;
+                    }
 
-                boxRatingStatus.setBackgroundResource(R.drawable.bg_checkbox_pending);
-                tvCheckmark.setVisibility(View.GONE);
+                    DocumentSnapshot workloadDoc = task.getResult();
 
-            } else {
-                ratingCard.setAlpha(1.0f);
-                ratingCard.setClickable(true);
-                tvSub.setText(getString(R.string.rate_pending_sub));
+                    if (workloadDoc.exists()) {
 
-                boxRatingStatus.setBackgroundResource(R.drawable.bg_checkbox_pending);
-                tvCheckmark.setVisibility(View.GONE);
+                        // STATE 1: Already rated
+                        Long rpe = workloadDoc.getLong("rpeScore");
+                        Long duration = workloadDoc.getLong("duration");
+                        Long workload = workloadDoc.getLong("workload");
 
-                ratingCard.setOnClickListener(v -> {
-                    Intent intent = new Intent(getActivity(), RateSessionActivity.class);
-                    intent.putExtra("sessionId", session.getSessionID());
-                    intent.putExtra("trainingTitle", session.getTitle());
-                    startActivity(intent);
+                        if (rpe == null || duration == null || workload == null) {
+                            tvRatingStatus.setText(
+                                    R.string.session_rating_load_error
+                            );
+                            return;
+                        }
+
+                        tvRatingStatus.setText(getString(
+                                R.string.session_rating_summary,
+                                rpe,
+                                duration,
+                                workload
+                        ));
+
+                        tvRatingStatus.setTextColor(
+                                requireContext().getColor(R.color.forest_green)
+                        );
+
+                        btnRateSession.setVisibility(View.GONE);
+
+                    } else if (!session.canRateAt(System.currentTimeMillis())) {
+
+                        // STATE 2: Upcoming session
+                        tvRatingStatus.setText(
+                                R.string.session_rating_upcoming
+                        );
+
+                        btnRateSession.setVisibility(View.GONE);
+
+                    } else {
+
+                        // STATE 3: Rating pending
+                        tvRatingStatus.setText(
+                                R.string.session_rating_pending
+                        );
+
+                        btnRateSession.setVisibility(View.VISIBLE);
+                        btnRateSession.setEnabled(true);
+
+                        btnRateSession.setOnClickListener(v -> {
+                            Intent intent = new Intent(
+                                    getActivity(),
+                                    RateSessionActivity.class
+                            );
+
+                            intent.putExtra("sessionId", session.getSessionID());
+                            intent.putExtra("trainingTitle", session.getTitle());
+
+                            startActivity(intent);
+                        });
+                    }
                 });
-            }
-        });
-
-        layoutRatingsList.addView(ratingCard);
     }
+
 
     private int getIconForType(String type) {
         if (type == null) return R.drawable.ic_runner;

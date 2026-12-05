@@ -82,4 +82,10 @@
     <string name="error_unknown_role">Your account has no valid role. Please contact your coach.</string>
     <string name="session_rating_not_available">You can only rate a session after it has started.</string>
     <string name="session_rating_upcoming">Available after session start</string>
+
+    <string name="session_rate_button">Rate session</string>
+    <string name="session_rating_pending">Rating pending</string>
+    <string name="session_rating_loading">Checking rating status...</string>
+    <string name="session_rating_load_error">Could not load rating status</string>
+    <string name="session_rating_summary">Rated ✓ • RPE %1$d/10\nDuration: %2$d min • Load: %3$d AU</string>
 </resources>
