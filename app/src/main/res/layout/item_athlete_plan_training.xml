@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -14,67 +15,127 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         android:padding="16dp">
 
-        <ImageView
-            android:id="@+id/imgPlanTrainingIcon"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_runner"
-            app:tint="@color/type_team_training" />
-
+        <!-- TRAINING INFORMATION -->
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/imgPlanTrainingIcon"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_runner"
+                app:tint="@color/type_team_training" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvPlanTrainingTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/text_dark"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    tools:text="Team Training" />
+
+                <TextView
+                    android:id="@+id/tvPlanTrainingTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/text_light_gray"
+                    android:textSize="13sp"
+                    tools:text="18:00" />
+
+                <TextView
+                    android:id="@+id/tvPlanTrainingNotes"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/text_dark"
+                    android:textSize="13sp"
+                    android:visibility="gone"
+                    tools:visibility="visible"
+                    tools:text="Focus on tactics" />
+
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/tvPlanTrainingTitle"
+                android:id="@+id/tvPlanTrainingType"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_dark"
-                android:textSize="17sp"
+                android:background="@drawable/bg_calendar_day_unselected"
+                android:backgroundTint="@color/type_team_training_bg"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:textColor="@color/type_team_training"
+                android:textSize="12sp"
                 android:textStyle="bold"
                 tools:text="Team Training" />
 
-            <TextView
-                android:id="@+id/tvPlanTrainingTime"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:textColor="@color/text_light_gray"
-                android:textSize="13sp"
-                tools:text="18:00" />
-
-            <TextView
-                android:id="@+id/tvPlanTrainingNotes"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:textColor="@color/text_dark"
-                android:textSize="13sp"
-                android:visibility="gone"
-                tools:text="Focus on tactics" />
         </LinearLayout>
 
-        <!-- Type Pill Badge -->
-        <TextView
-            android:id="@+id/tvPlanTrainingType"
-            android:layout_width="wrap_content"
+        <!-- SESSION RATING SECTION -->
+        <LinearLayout
+            android:id="@+id/layoutSessionRating"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_calendar_day_unselected"
-            android:backgroundTint="@color/type_team_training_bg"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp"
-            android:textColor="@color/type_team_training"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            tools:text="Team_Training" />
+            android:orientation="vertical"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <!-- Divider -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="8dp"
+                android:background="@color/pastel_green" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvSessionRatingStatus"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/session_rating_loading"
+                    android:textColor="@color/text_light_gray"
+                    android:textSize="13sp"
+                    tools:text="Rating pending" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnRateSession"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="8dp"
+                    android:enabled="false"
+                    android:text="@string/session_rate_button"
+                    android:textColor="@color/white"
+                    android:textSize="13sp"
+                    android:textAllCaps="false"
+                    app:backgroundTint="@color/forest_green"
+                    app:cornerRadius="12dp"
+                    tools:enabled="true" />
+
+            </LinearLayout>
+
+        </LinearLayout>
 
     </LinearLayout>
 
