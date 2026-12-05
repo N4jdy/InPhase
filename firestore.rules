@@ -47,6 +47,142 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
     }
 
+
+// ------------------------------------------------ Session validation
+
+function serverNowMillis() {
+  return request.time.toMillis();
+}
+
+function isUpcomingSession(data) {
+  return data.dateTime is int
+    && data.dateTime > serverNowMillis()
+    && data.get('cancelled', false) == false;
+}
+
+function isRateableSession(data) {
+  let duration = data.get('plannedDuration', 0);
+
+  return data.dateTime is int
+    && data.dateTime > 0
+    && duration is int
+    && duration >= 0
+    && duration <= 1440
+    && data.get('cancelled', false) == false
+    && serverNowMillis() >=
+       data.dateTime + duration * 60000;
+}
+
+function validSessionFields(data, sessionId) {
+  return data.sessionID == sessionId
+    && data.teamID is string
+    && data.title is string
+    && data.title.size() > 0
+    && data.notes is string
+    && data.dateTime is int
+    && data.dateTime > 0
+    && data.plannedDuration is int
+    && data.plannedDuration >= 1
+    && data.plannedDuration <= 1440
+    && data.sessionType in [
+      'Team_Training',
+      'Match',
+      'Gym',
+      'Recovery',
+      'Run'
+    ];
+}
+
+function validNewSession(data, sessionId) {
+  return validSessionFields(data, sessionId)
+    && data.keys().hasOnly([
+      'sessionID',
+      'teamID',
+      'title',
+      'notes',
+      'dateTime',
+      'plannedDuration',
+      'sessionType',
+      'cancelled',
+      'cancellationReason',
+      'cancelledAt'
+    ])
+    && data.get('cancelled', false) == false
+    && data.get('cancellationReason', '') == ''
+    && data.get('cancelledAt', 0) == 0;
+}
+
+function validSessionEdit(sessionId) {
+  return onlyChanges([
+      'title',
+      'notes',
+      'sessionType',
+      'dateTime',
+      'plannedDuration'
+    ])
+    && validSessionFields(
+      request.resource.data, sessionId
+    )
+    && isUpcomingSession(request.resource.data);
+}
+
+function validSessionCancellation() {
+  return onlyChanges([
+      'cancelled',
+      'cancellationReason',
+      'cancelledAt'
+    ])
+    && request.resource.data.cancelled == true
+    && request.resource.data.cancellationReason is string
+    && request.resource.data.cancellationReason.size() <= 250
+    && request.resource.data.cancelledAt is int
+    && request.resource.data.cancelledAt > 0;
+}
+
+
+// ------------------------------------------------ Workload validation
+
+function validWorkload(data, docId) {
+  let session = get(
+    /databases/$(database)/documents/trainings/$(data.sessionID)
+  ).data;
+
+  return data.keys().hasOnly([
+      'workloadID',
+      'sessionID',
+      'userID',
+      'teamID',
+      'sessionDate',
+      'rpeScore',
+      'duration',
+      'workload'
+    ])
+    && data.sessionID is string
+    && data.workloadID == docId
+    && data.userID == uid()
+    && data.teamID == me().teamID
+    && docId == data.sessionID + '_' + uid()
+
+    // Validate workload input values
+    && data.rpeScore is int
+    && data.rpeScore >= 1
+    && data.rpeScore <= 10
+    && data.duration is int
+    && data.duration >= 1
+    && data.duration <= 1440
+    && data.workload is int
+    && data.workload ==
+       data.rpeScore * data.duration
+
+    // Validate the associated training session
+    && session.sessionID == data.sessionID
+    && session.teamID == data.teamID
+    && data.sessionDate is int
+    && data.sessionDate == session.dateTime
+    && isRateableSession(session);
+}
+
+
     // ---------------------------------------------------------------- Users
 
     function validCoachSignup(data) {
@@ -91,14 +227,34 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // ---------------------------------------------------------------- Trainings
 
-    match /trainings/{sessionId} {
-      allow read: if isMemberOf(resource.data.teamID);
-      allow create: if isCoachOf(request.resource.data.teamID);
-      allow update: if isCoachOf(resource.data.teamID) && isCoachOf(request.resource.data.teamID);
-      allow delete: if isCoachOf(resource.data.teamID);
-    }
+// ------------------------------------------------ Trainings
+
+match /trainings/{sessionId} {
+
+  // Team members may view their scheduled sessions
+  allow read: if isMemberOf(resource.data.teamID);
+
+  // Only coaches may create valid sessions for their team
+  allow create: if
+    isCoachOf(request.resource.data.teamID)
+    && validNewSession(
+      request.resource.data, sessionId
+    );
+
+  // Only upcoming, non-cancelled sessions may be changed
+  allow update: if
+    isCoachOf(resource.data.teamID)
+    && isUpcomingSession(resource.data)
+    && (
+      validSessionEdit(sessionId)
+      || validSessionCancellation()
+    );
+
+  // Sessions must be soft-cancelled instead of deleted
+  allow delete: if false;
+}
+
 
     // ---------------------------------------------------------------- Athlete data
 
@@ -127,20 +283,41 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Session RPE ratings. The coach sees them (RPE feedback per training). Id: {sessionID}_{userID}
-    match /workloads/{docId} {
-      allow get: if signedIn()
-        && (resource == null
-            ? docId.matches('.+_' + uid())
-            : (resource.data.userID == uid() || isCoachOf(resource.data.teamID)));
-      allow list: if signedIn() && (resource.data.userID == uid() || isCoachOf(resource.data.teamID));
-      allow create, update: if hasProfile()
-        && request.resource.data.userID == uid()
-        && request.resource.data.teamID == me().teamID
-        && docId == request.resource.data.sessionID + '_' + uid();
-      allow delete: if false;
-    }
 
+// ------------------------------------------------ Workloads
+
+match /workloads/{docId} {
+
+  // Athletes can read their own ratings.
+  // Coaches can read ratings from their team.
+  allow get: if signedIn()
+    && (
+      resource == null
+        ? docId.matches('.+_' + uid())
+        : (
+          resource.data.userID == uid()
+          || isCoachOf(resource.data.teamID)
+        )
+    );
+
+  allow list: if signedIn()
+    && (
+      resource.data.userID == uid()
+      || isCoachOf(resource.data.teamID)
+    );
+
+  // Only athletes may submit their own valid ratings
+  allow create: if hasProfile()
+    && me().role == 'Athlete'
+    && validWorkload(
+      request.resource.data, docId
+    );
+
+  // Submitted ratings cannot be overwritten
+  allow update: if false;
+
+  allow delete: if false;
+}
     // What the athlete shares with the coach, per domain
     match /privacySettings/{userId} {
       allow read, write: if signedIn() && uid() == userId;

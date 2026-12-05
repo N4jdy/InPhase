@@ -135,4 +135,6 @@
     <string name="session_cancel_success">Session cancelled successfully</string>
     <string name="session_cancel_locked">Only upcoming sessions without ratings can be cancelled.</string>
     <string name="session_cancel_error">Could not cancel session: %1$s</string>
+
+    <string name="session_actual_duration_error">Enter a duration between 1 and 1440 minutes.</string>
 </resources>

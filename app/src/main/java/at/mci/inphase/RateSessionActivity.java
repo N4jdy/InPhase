@@ -172,7 +172,28 @@ public class RateSessionActivity extends AppCompatActivity {
             return;
         }
 
-        int duration = Integer.parseInt(durationStr);
+        int duration;
+
+        try {
+            duration = Integer.parseInt(durationStr);
+
+            if (duration < 1 || duration > 1440) {
+                etDuration.setError(
+                        getString(R.string.session_actual_duration_error)
+                );
+                etDuration.requestFocus();
+                return;
+            }
+
+        } catch (NumberFormatException e) {
+
+            etDuration.setError(
+                    getString(R.string.session_actual_duration_error)
+            );
+
+            etDuration.requestFocus();
+            return;
+        }
         if (mAuth.getCurrentUser() == null) return;
         String userId = mAuth.getCurrentUser().getUid();
 
