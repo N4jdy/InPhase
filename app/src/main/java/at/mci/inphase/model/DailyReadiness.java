@@ -33,6 +33,9 @@ public class DailyReadiness {
 
     // Cycle data & privacy
     private String menstrualCyclePhase; // "Follicular", "Ovulation", "Luteal", "Menstruation"
+    private String cycleFlow; // "None", "Spotting", "Period"
+    private String periodStartDate; // "YYYY-MM-DD" if Period is recorded
+    private int physicalPain; // 0..6 scale
     private boolean isCycleDataPrivate; // true = coach does not see the cycle phase!
 
     // Computed result
@@ -85,6 +88,15 @@ public class DailyReadiness {
 
     public String getMenstrualCyclePhase() { return menstrualCyclePhase; }
     public void setMenstrualCyclePhase(String menstrualCyclePhase) { this.menstrualCyclePhase = menstrualCyclePhase; }
+
+    public String getCycleFlow() { return cycleFlow; }
+    public void setCycleFlow(String cycleFlow) { this.cycleFlow = cycleFlow; }
+
+    public String getPeriodStartDate() { return periodStartDate; }
+    public void setPeriodStartDate(String periodStartDate) { this.periodStartDate = periodStartDate; }
+
+    public int getPhysicalPain() { return physicalPain; }
+    public void setPhysicalPain(int physicalPain) { this.physicalPain = physicalPain; }
 
     public boolean isCycleDataPrivate() { return isCycleDataPrivate; }
     public void setCycleDataPrivate(boolean cycleDataPrivate) { isCycleDataPrivate = cycleDataPrivate; }

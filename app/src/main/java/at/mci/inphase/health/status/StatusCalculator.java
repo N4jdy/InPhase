@@ -197,7 +197,7 @@ public class StatusCalculator {
         @Nullable public final Double baseline;
         public final StatusLevel level;
 
-        SeriesPoint(LocalDate date, @Nullable Double value, @Nullable Double baseline, StatusLevel level) {
+        public SeriesPoint(LocalDate date, @Nullable Double value, @Nullable Double baseline, StatusLevel level) {
             this.date = date;
             this.value = value;
             this.baseline = baseline;
