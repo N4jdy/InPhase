@@ -112,7 +112,7 @@
                     android:layout_height="46dp"
                     android:layout_gravity="center"
                     android:contentDescription="@null"
-                    android:src="@drawable/ic_whistle2"
+                    android:src="@drawable/ic_whistle"
                     app:tint="@color/forest_green" />
             </FrameLayout>
 

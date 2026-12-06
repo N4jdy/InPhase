@@ -26,6 +26,7 @@
     <string name="prognosis_red">Low recovery – focus on regeneration</string>
     <string name="prognosis_red_sub">High fatigue. Today is about regeneration.</string>
     <string name="your_plan_header">Your plan for today</string>
+    <string name="your_plan_for_date">Your plan for %1$s</string>
     <string name="checkin_pending_sub">Check-in pending • Tap to fill in</string>
     <string name="rate_pending_sub">Rating pending • Tap to rate</string>
     <string name="rate_done_sub">Rated ✓ • RPE %1$d</string>
