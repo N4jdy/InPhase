@@ -93,4 +93,27 @@
     <string name="past_limit_warning_message">Inputs and edits are only possible up to 7 days in the past. To avoid missing future check-ins, you can adjust your reminder notifications.</string>
     <string name="past_limit_action_reminders">Adjust Notifications</string>
     <string name="dialog_button_ok">OK</string>
+
+    <!-- Subcategory Settings Strings -->
+    <string name="settings_sub_privacy_title">Privacy &amp; Sharing</string>
+    <string name="settings_sub_privacy_desc">Manage what your coach can see per category</string>
+    <string name="settings_sub_notifications_title">Notifications &amp; Reminders</string>
+    <string name="settings_sub_notifications_desc">Check-in reminders, rating alerts &amp; settings</string>
+    <string name="settings_sub_wearables_title">Wearables &amp; Health Connect</string>
+    <string name="settings_sub_wearables_desc">Manage your wearable connection &amp; vitals sync</string>
+
+    <!-- Notification Settings Screen -->
+    <string name="notifications_screen_title">Notifications</string>
+    <string name="notifications_master_title">Enable Reminders</string>
+    <string name="notifications_master_desc">Automatically schedule daily check-in and session rating reminders.</string>
+    <string name="notifications_schedule_header">AUTOMATED REMINDERS</string>
+    <string name="profile_change_notification_settings">Change Notification Settings</string>
+    <string name="reminder_toggle_sub_times">Check-in at %1$s • Session rating at %2$s</string>
+    <string name="notifications_checkin_title">Morning Check-in Reminder</string>
+    <string name="notifications_checkin_desc">Scheduled daily at 09:00 AM if today\'s check-in is missing.</string>
+    <string name="notifications_rating_title">Session Rating Reminder</string>
+    <string name="notifications_rating_desc">Scheduled daily at 08:00 PM if you have unrated sessions today.</string>
+    <string name="notifications_system_header">SYSTEM PERMISSIONS</string>
+    <string name="notifications_system_desc">Android system notifications must be allowed for reminders to appear.</string>
+    <string name="notifications_system_button">Open System Settings</string>
 </resources>
