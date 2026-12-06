@@ -17,11 +17,13 @@ import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Source;
 
 import java.util.Locale;
 
 import at.mci.inphase.health.DailyStatusSync;
 import at.mci.inphase.model.Workload;
+import at.mci.inphase.model.TrainingSession;
 
 /**
  * Activity for athletes to rate completed sessions.
@@ -212,15 +214,30 @@ public class RateSessionActivity extends AppCompatActivity {
 
         // Team and date come from the session: the coach may read the rating,
         // and the daily load is assigned to the session's day
-        db.collection("trainings").document(sessionId).get()
-            .continueWithTask(task -> {
+        db.collection("trainings").document(sessionId).get(Source.SERVER)            .continueWithTask(task -> {
                 DocumentSnapshot session = task.getResult();
                 if (session == null || !session.exists()) {
                     throw new IllegalStateException("Session not found");
                 }
                 workload.setTeamID(session.getString("teamID"));
-                Long dateTime = session.getLong("dateTime");
-                workload.setSessionDate(dateTime == null ? System.currentTimeMillis() : dateTime);
+
+                // Validate session eligibility before saving the workload
+                TrainingSession trainingSession = session.toObject(TrainingSession.class);
+                    if (trainingSession != null && trainingSession.isCancelled()) {
+
+                        throw new IllegalStateException(
+                                getString(R.string.session_cancelled_not_rateable)
+                        );
+                    }
+
+                if (trainingSession == null ||
+                        !trainingSession.canRateAt(System.currentTimeMillis())) {
+                    throw new IllegalStateException(
+                            getString(R.string.session_rating_not_available)
+                    );
+                }
+
+                workload.setSessionDate(trainingSession.getDateTime());
                 return db.collection("workloads").document(workloadId).set(workload);
             })
             .addOnSuccessListener(aVoid -> {

@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.graphics.Paint;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -46,7 +47,25 @@ public class TrainingAdapter extends RecyclerView.Adapter<TrainingAdapter.ViewHo
         holder.tvType.setText(details);
 
         SimpleDateFormat timeSdf = new SimpleDateFormat("HH:mm", Locale.getDefault());
-        holder.tvTimeBadge.setText(timeSdf.format(new Date(session.getDateTime())));
+        String startTime = timeSdf.format(
+                new Date(session.getDateTime())
+        );
+
+        if (session.getPlannedDuration() > 0) {
+            String endTime = timeSdf.format(
+                    new Date(session.calculateEndTime())
+            );
+
+            holder.tvTimeBadge.setText(
+                    holder.itemView.getContext().getString(
+                            R.string.session_time_range,
+                            startTime,
+                            endTime
+                    )
+            );
+        } else {
+            holder.tvTimeBadge.setText(startTime);
+        }
 
         // Set type icon & colors
         int iconColor = MonthCalendarAdapter.getTrainingColor(type);
@@ -56,6 +75,59 @@ public class TrainingAdapter extends RecyclerView.Adapter<TrainingAdapter.ViewHo
         holder.frameBadge.setBackgroundTintList(ColorStateList.valueOf(iconBgColor));
         holder.imgIcon.setImageResource(iconRes);
         holder.imgIcon.setImageTintList(ColorStateList.valueOf(iconColor));
+
+
+// Display cancelled sessions differently
+        boolean cancelled = session.isCancelled();
+
+        int grey = holder.itemView.getContext()
+                .getColor(R.color.text_light_gray);
+
+        int red = holder.itemView.getContext()
+                .getColor(R.color.error_color);
+
+        if (cancelled) {
+
+            holder.tvTitle.setPaintFlags(
+                    holder.tvTitle.getPaintFlags()
+                            | Paint.STRIKE_THRU_TEXT_FLAG
+            );
+
+            holder.tvTitle.setTextColor(grey);
+
+            holder.tvType.setText(
+                    R.string.session_cancelled_by_coach
+            );
+
+            holder.tvType.setTextColor(red);
+
+            holder.imgIcon.setImageTintList(
+                    ColorStateList.valueOf(grey)
+            );
+
+            holder.frameBadge.setBackgroundTintList(
+                    ColorStateList.valueOf(
+                            holder.itemView.getContext()
+                                    .getColor(R.color.status_grey_bg)
+                    )
+            );
+
+        } else {
+
+            // Reset styling when RecyclerView reuses the view
+            holder.tvTitle.setPaintFlags(
+                    holder.tvTitle.getPaintFlags()
+                            & ~Paint.STRIKE_THRU_TEXT_FLAG
+            );
+
+            holder.tvTitle.setTextColor(
+                    holder.itemView.getContext()
+                            .getColor(R.color.text_dark)
+            );
+
+            holder.tvType.setTextColor(grey);
+        }
+
     }
 
     private int getIconForType(String type) {

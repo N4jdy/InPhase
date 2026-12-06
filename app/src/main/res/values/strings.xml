@@ -129,4 +129,59 @@
     <string name="checkin_physical_pain_title">Physical Pain &amp; Cramps</string>
     <string name="checkin_physical_pain_instruction">Rate physical pain or cramps from 0 (none) to 6 (severe):</string>
     <string name="checkin_submit_button">Complete check-in</string>
+    <string name="session_rating_not_available">You can only rate a session after its scheduled end time.</string>
+    <string name="session_rating_upcoming">Upcoming - available after session end</string>
+
+    <string name="session_rate_button">Rate session</string>
+    <string name="session_rating_pending">Rating pending</string>
+    <string name="session_rating_loading">Checking rating status...</string>
+    <string name="session_rating_load_error">Could not load rating status</string>
+    <string name="session_rating_summary">Rated ✓ • RPE %1$d/10\nDuration: %2$d min • Load: %3$d AU</string>
+
+    <string name="planned_duration_hint">Planned duration (minutes)</string>
+    <string name="planned_duration_error">Enter a duration between 1 and 1440 minutes</string>
+    <string name="planned_end_time">Planned end: %1$s</string>
+
+    <string name="session_rating_in_progress">Session in progress</string>
+    <string name="session_time_range">%1$s – %2$s</string>
+    <string name="session_time_range_duration">%1$s – %2$s • %3$d min</string>
+    <string name="session_rating_legacy_upcoming">Available after session start</string>
+
+    <string name="session_details_title">Session details</string>
+    <string name="session_details_loading">Loading session details...</string>
+    <string name="session_details_load_error">Could not load session details</string>
+    <string name="session_details_edit">Edit session</string>
+    <string name="session_details_upcoming">Upcoming session</string>
+    <string name="session_details_in_progress">Session in progress</string>
+    <string name="session_details_finished">Scheduled end time passed</string>
+    <string name="session_details_no_notes">No notes provided</string>
+    <string name="session_details_no_ratings">No ratings submitted yet</string>
+    <string name="session_details_workloads">Logged workloads (RPE)</string>
+    <string name="session_details_duration">Planned duration: %1$d min</string>
+    <string name="session_details_duration_unknown">Planned duration not specified</string>
+    <string name="session_details_edit_locked">Only upcoming, non-cancelled sessions without ratings can be edited.</string>
+    <string name="session_edit_title">Edit session</string>
+    <string name="session_edit_save">Save changes</string>
+    <string name="session_edit_success">Session updated successfully</string>
+    <string name="session_details_ratings_loading">Loading athlete ratings...</string>
+    <string name="session_details_ratings_error">Could not load athlete ratings</string>
+
+    <string name="session_edit_single_occurrence">Editing this session only. Other recurring sessions will not be affected.</string>
+    <string name="session_edit_future_required">Select a start time in the future.</string>
+    <string name="session_edit_load_error">Could not load session for editing.</string>
+
+    <string name="session_cancelled">Cancelled</string>
+    <string name="session_cancelled_by_coach">Cancelled by coach</string>
+    <string name="session_cancelled_reason">Reason: %1$s</string>
+    <string name="session_cancelled_status">Cancelled by coach\nReason: %1$s</string>
+    <string name="session_cancelled_not_rateable">Cancelled sessions cannot be rated.</string>
+    <string name="session_cancel_button">Cancel session</string>
+    <string name="session_cancel_dialog_title">Cancel this session?</string>
+    <string name="session_cancel_dialog_message">This session will be marked as cancelled for all athletes in your team.</string>
+    <string name="session_cancel_reason_hint">Reason (optional)</string>
+    <string name="session_cancel_confirm">Confirm cancellation</string>
+    <string name="session_cancel_keep">Keep session</string>
+    <string name="session_cancel_success">Session cancelled successfully</string>
+    <string name="session_cancel_locked">Only upcoming sessions without ratings can be cancelled.</string>
+    <string name="session_cancel_error">Could not cancel session: %1$s</string>
 </resources>
