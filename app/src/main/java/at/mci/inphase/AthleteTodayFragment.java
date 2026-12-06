@@ -143,6 +143,16 @@ public class AthleteTodayFragment extends Fragment {
 
         // The check-in always belongs to today; it can be changed during the day
         cardDailyCheckin.setOnClickListener(v -> {
+            LocalDate selected = selectedLocalDate();
+            if (selected.isAfter(LocalDate.now())) {
+                at.mci.inphase.ui.WarningDialog.showFutureDateWarning(requireContext(), null);
+                return;
+            } else if (selected.isBefore(LocalDate.now().minusDays(7))) {
+                at.mci.inphase.ui.WarningDialog.showPastLimitWarning(requireContext(), null, () -> {
+                    startActivity(new Intent(requireContext(), SettingsActivity.class));
+                });
+                return;
+            }
             if (!isToday(selectedDate)) return;
             Intent intent = new Intent(getActivity(), DailyReadinessActivity.class);
             startActivity(intent);

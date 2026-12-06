@@ -80,4 +80,16 @@
     <string name="status_low">Low recovery</string>
     <string name="status_checkin_pending">No check-in today yet</string>
     <string name="error_unknown_role">Your account has no valid role. Please contact your coach.</string>
+
+    <!-- Future Date Warning Dialog -->
+    <string name="future_date_overline">INPUT NOT ALLOWED</string>
+    <string name="future_date_warning_title">Future Date Selected</string>
+    <string name="future_date_warning_message">Inputs and changes cannot be made for future dates.</string>
+
+    <!-- Past Date Limit Warning Dialog -->
+    <string name="past_limit_overline">TIME WINDOW EXPIRED</string>
+    <string name="past_limit_warning_title">Date Older Than 7 Days</string>
+    <string name="past_limit_warning_message">Inputs and edits are only possible up to 7 days in the past. To avoid missing future check-ins, you can adjust your reminder notifications.</string>
+    <string name="past_limit_action_reminders">Adjust Notifications</string>
+    <string name="dialog_button_ok">OK</string>
 </resources>

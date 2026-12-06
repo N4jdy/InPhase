@@ -1,5 +1,7 @@
 package at.mci.inphase;
 
+import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
@@ -82,7 +84,35 @@ public class RateSessionActivity extends AppCompatActivity {
 
         btnSaveWorkload.setOnClickListener(v -> saveWorkload());
 
-        checkIfAlreadyRated();
+        checkFutureSessionAndAlreadyRated();
+    }
+
+    private void checkFutureSessionAndAlreadyRated() {
+        if (sessionId != null) {
+            db.collection("trainings").document(sessionId).get().addOnSuccessListener(doc -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (doc.exists()) {
+                    Long dateTime = doc.getLong("dateTime");
+                    if (dateTime != null) {
+                        java.time.LocalDate sessionDate = java.time.Instant.ofEpochMilli(dateTime)
+                                .atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+                        if (sessionDate.isAfter(java.time.LocalDate.now())) {
+                            at.mci.inphase.ui.WarningDialog.showFutureDateWarning(this, () -> finish());
+                            return;
+                        } else if (sessionDate.isBefore(java.time.LocalDate.now().minusDays(7))) {
+                            at.mci.inphase.ui.WarningDialog.showPastLimitWarning(this, () -> finish(), () -> {
+                                startActivity(new Intent(this, SettingsActivity.class));
+                                finish();
+                            });
+                            return;
+                        }
+                    }
+                }
+                checkIfAlreadyRated();
+            }).addOnFailureListener(e -> checkIfAlreadyRated());
+        } else {
+            checkIfAlreadyRated();
+        }
     }
 
     private int getButtonIdForRpe(int rpe) {

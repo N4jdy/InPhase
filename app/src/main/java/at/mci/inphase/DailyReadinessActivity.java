@@ -1,5 +1,8 @@
 package at.mci.inphase;
 
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -73,6 +76,27 @@ public class DailyReadinessActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_daily_readiness);
+
+        Intent intent = getIntent();
+        if (intent != null) {
+            String dateStr = intent.getStringExtra("date");
+            if (dateStr != null) {
+                try {
+                    LocalDate targetDate = LocalDate.parse(dateStr);
+                    if (targetDate.isAfter(LocalDate.now())) {
+                        at.mci.inphase.ui.WarningDialog.showFutureDateWarning(this, () -> finish());
+                        return;
+                    } else if (targetDate.isBefore(LocalDate.now().minusDays(7))) {
+                        at.mci.inphase.ui.WarningDialog.showPastLimitWarning(this, () -> finish(), () -> {
+                            startActivity(new Intent(this, SettingsActivity.class));
+                            finish();
+                        });
+                        return;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
 
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
