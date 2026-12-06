@@ -48,6 +48,10 @@ public final class AthleteHistory {
                 db.collection("workloads").whereEqualTo("userID", userId).get());
         CompletableFuture<List<WearableDay>> wearable = readWearable(context, days);
 
+        String userEmail = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser() != null
+                ? com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser().getEmail()
+                : null;
+
         return CompletableFuture.allOf(checkins, workloads, wearable).thenApply(ignored -> {
             Map<LocalDate, DayInput> byDate = new TreeMap<>();
             for (LocalDate d = first; !d.isAfter(today); d = d.plusDays(1)) {
@@ -56,7 +60,8 @@ public final class AthleteHistory {
             applyWearable(byDate, wearable.join());
             applyCheckins(byDate, checkins.join());
             applyWorkloads(byDate, workloads.join(), first);
-            return new ArrayList<>(byDate.values());
+            List<DayInput> list = new ArrayList<>(byDate.values());
+            return AthleteMockData.populateIfMockActive(context, userEmail, list, days);
         });
     }
 

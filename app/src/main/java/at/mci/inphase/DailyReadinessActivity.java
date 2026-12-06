@@ -1,6 +1,5 @@
 package at.mci.inphase;
 
-import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -35,7 +34,6 @@ import java.util.Map;
 import java.util.Set;
 
 import at.mci.inphase.ui.ScaleRows;
-import at.mci.inphase.ui.ToggleStyle;
 import at.mci.inphase.health.DailyStatusSync;
 import at.mci.inphase.health.HealthConnectManager;
 import at.mci.inphase.health.WearableDay;
@@ -60,9 +58,6 @@ public class DailyReadinessActivity extends AppCompatActivity {
     private TextView tvWearableStatus;
     private Button btnConnectWearable;
     private Spinner spCyclePhase;
-    private MaterialButtonToggleGroup tgCycleFlow;
-    private TextView tvPeriodDateInfo;
-    private MaterialButtonToggleGroup tgPhysicalPain;
     private Button btnSubmitCheckin;
     private ProgressBar pbCheckin;
 
@@ -78,27 +73,6 @@ public class DailyReadinessActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_daily_readiness);
-
-        Intent intent = getIntent();
-        if (intent != null) {
-            String dateStr = intent.getStringExtra("date");
-            if (dateStr != null) {
-                try {
-                    LocalDate targetDate = LocalDate.parse(dateStr);
-                    if (targetDate.isAfter(LocalDate.now())) {
-                        at.mci.inphase.ui.WarningDialog.showFutureDateWarning(this, () -> finish());
-                        return;
-                    } else if (targetDate.isBefore(LocalDate.now().minusDays(7))) {
-                        at.mci.inphase.ui.WarningDialog.showPastLimitWarning(this, () -> finish(), () -> {
-                            startActivity(new Intent(this, SettingsActivity.class));
-                            finish();
-                        });
-                        return;
-                    }
-                } catch (Exception ignored) {
-                }
-            }
-        }
 
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
@@ -121,15 +95,10 @@ public class DailyReadinessActivity extends AppCompatActivity {
         tvWearableStatus = findViewById(R.id.tvWearableStatus);
         btnConnectWearable = findViewById(R.id.btnConnectWearable);
         spCyclePhase = findViewById(R.id.spCyclePhase);
-        tgCycleFlow = findViewById(R.id.tgCycleFlow);
-        tvPeriodDateInfo = findViewById(R.id.tvPeriodDateInfo);
-        tgPhysicalPain = findViewById(R.id.tgPhysicalPain);
         btnSubmitCheckin = findViewById(R.id.btnSubmitCheckin);
         pbCheckin = findViewById(R.id.pbCheckin);
 
         setupCycleSpinner();
-        setupCycleFlowToggleGroup();
-        setupPhysicalPainToggleGroup(tgPhysicalPain);
 
         healthConnect = new HealthConnectManager(this);
         wearablePermissionLauncher = registerForActivityResult(
@@ -160,58 +129,6 @@ public class DailyReadinessActivity extends AppCompatActivity {
         }
     }
 
-    private void setupCycleFlowToggleGroup() {
-        if (tgCycleFlow == null) return;
-        for (int i = 0; i < tgCycleFlow.getChildCount(); i++) {
-            View child = tgCycleFlow.getChildAt(i);
-            if (child instanceof MaterialButton) {
-                ToggleStyle.apply((MaterialButton) child);
-            }
-        }
-        tgCycleFlow.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
-            if (!isChecked) return;
-            if (checkedId == R.id.btnFlowPeriod) {
-                String todayStr = LocalDate.now().toString();
-                if (tvPeriodDateInfo != null) {
-                    tvPeriodDateInfo.setText("Period recorded: " + todayStr);
-                    tvPeriodDateInfo.setVisibility(View.VISIBLE);
-                }
-                for (int idx = 0; idx < spCyclePhase.getCount(); idx++) {
-                    if ("Menstruation".equalsIgnoreCase(spCyclePhase.getItemAtPosition(idx).toString())) {
-                        spCyclePhase.setSelection(idx);
-                        break;
-                    }
-                }
-            } else if (checkedId == R.id.btnFlowSpotting) {
-                if (tvPeriodDateInfo != null) {
-                    tvPeriodDateInfo.setText("Spotting recorded");
-                    tvPeriodDateInfo.setVisibility(View.VISIBLE);
-                }
-            } else {
-                if (tvPeriodDateInfo != null) {
-                    tvPeriodDateInfo.setVisibility(View.GONE);
-                }
-            }
-        });
-    }
-
-    private void setupPhysicalPainToggleGroup(MaterialButtonToggleGroup group) {
-        if (group == null) return;
-        group.setSingleSelection(true);
-        group.setSelectionRequired(false);
-        for (int value = 0; value <= 6; value++) {
-            MaterialButton button = new MaterialButton(this);
-            button.setId(View.generateViewId());
-            ToggleStyle.apply(button);
-            button.setText(String.valueOf(value));
-            button.setTag(value);
-            button.setMinWidth(0);
-            button.setMinimumWidth(0);
-            button.setPadding(0, 0, 0, 0);
-            group.addView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        }
-    }
-
     /** If the athlete already checked in today, show her answers so she can correct them. */
     private void loadTodaysCheckin() {
         if (mAuth.getCurrentUser() == null) return;
@@ -231,19 +148,6 @@ public class DailyReadinessActivity extends AppCompatActivity {
                 for (int i = 0; i < spCyclePhase.getCount(); i++) {
                     if (phase.equals(spCyclePhase.getItemAtPosition(i))) spCyclePhase.setSelection(i);
                 }
-            }
-            String flow = doc.getString("cycleFlow");
-            if ("Period".equalsIgnoreCase(flow) && tgCycleFlow != null) {
-                tgCycleFlow.check(R.id.btnFlowPeriod);
-            } else if ("Spotting".equalsIgnoreCase(flow) && tgCycleFlow != null) {
-                tgCycleFlow.check(R.id.btnFlowSpotting);
-            } else if ("None".equalsIgnoreCase(flow) && tgCycleFlow != null) {
-                tgCycleFlow.check(R.id.btnFlowNone);
-            }
-
-            Long pain = doc.getLong("physicalPain");
-            if (pain != null && tgPhysicalPain != null) {
-                ScaleRows.select(tgPhysicalPain, pain.intValue());
             }
         });
     }
@@ -411,26 +315,6 @@ public class DailyReadinessActivity extends AppCompatActivity {
         if (!"Please select".equals(phase)) {
             entry.setMenstrualCyclePhase(phase);
         }
-
-        String selectedFlow = "None";
-        if (tgCycleFlow != null) {
-            int checkedId = tgCycleFlow.getCheckedButtonId();
-            if (checkedId == R.id.btnFlowPeriod) {
-                selectedFlow = "Period";
-                entry.setPeriodStartDate(todayDate);
-            } else if (checkedId == R.id.btnFlowSpotting) {
-                selectedFlow = "Spotting";
-            }
-        }
-        entry.setCycleFlow(selectedFlow);
-
-        if (tgPhysicalPain != null) {
-            Integer painValue = ScaleRows.selected(tgPhysicalPain);
-            if (painValue != null) {
-                entry.setPhysicalPain(painValue);
-            }
-        }
-
         entry.setCycleDataPrivate(true); // check-ins are never readable by the coach
 
         db.collection("readiness").document(readinessDocId).set(entry)
