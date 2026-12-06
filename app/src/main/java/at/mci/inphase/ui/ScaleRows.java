@@ -54,8 +54,7 @@ public final class ScaleRows {
         group.setSingleSelection(true);
         group.setSelectionRequired(true);
         for (int value = KebItem.MIN; value <= KebItem.MAX; value++) {
-            MaterialButton button = new MaterialButton(context, null,
-                    com.google.android.material.R.attr.materialButtonOutlinedStyle);
+            MaterialButton button = new MaterialButton(context);
             button.setId(View.generateViewId());
             ToggleStyle.apply(button);
             button.setText(String.valueOf(value));

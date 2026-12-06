@@ -1,6 +1,7 @@
 package at.mci.inphase;
 
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -112,8 +113,9 @@ public class SettingsActivity extends AppCompatActivity {
     private void buildPrivacyRows() {
         layoutPrivacyDomains.removeAllViews();
         int dp = Math.round(getResources().getDisplayMetrics().density);
+        Context context = SettingsActivity.this;
         for (Domain domain : Domain.values()) {
-            TextView title = new TextView(this);
+            TextView title = new TextView(context);
             title.setText(domain.label);
             title.setTextSize(15);
             title.setTypeface(title.getTypeface(), Typeface.BOLD);
@@ -121,19 +123,18 @@ public class SettingsActivity extends AppCompatActivity {
             title.setPadding(0, 18 * dp, 0, 0);
             layoutPrivacyDomains.addView(title);
 
-            TextView desc = new TextView(this);
+            TextView desc = new TextView(context);
             desc.setText(privacyDescription(domain));
             desc.setTextSize(12);
             desc.setTextColor(getColor(R.color.text_light_gray));
             desc.setPadding(0, 2 * dp, 0, 8 * dp);
             layoutPrivacyDomains.addView(desc);
 
-            MaterialButtonToggleGroup group = new MaterialButtonToggleGroup(this);
+            MaterialButtonToggleGroup group = new MaterialButtonToggleGroup(context);
             group.setSingleSelection(true);
             group.setSelectionRequired(true);
             for (SharingLevel level : SharingLevel.values()) {
-                MaterialButton button = new MaterialButton(this, null,
-                        com.google.android.material.R.attr.materialButtonOutlinedStyle);
+                MaterialButton button = new MaterialButton(context);
                 button.setId(View.generateViewId());
                 ToggleStyle.apply(button);
                 button.setTag(level);
