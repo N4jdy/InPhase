@@ -132,7 +132,7 @@
                         android:id="@+id/tilRestingHR"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Resting heart rate (bpm)"
+                        android:hint="@string/checkin_vitals_rhr_hint"
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                         app:boxCornerRadiusTopStart="12dp"
                         app:boxCornerRadiusTopEnd="12dp"
@@ -151,7 +151,7 @@
                         android:id="@+id/tilSleepHours"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Sleep duration (hours, e.g. 7.5)"
+                        android:hint="@string/checkin_vitals_sleep_hint"
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                         app:boxCornerRadiusTopStart="12dp"
                         app:boxCornerRadiusTopEnd="12dp"
@@ -171,7 +171,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Cycle tracking &amp; symptoms"
+                android:text="@string/checkin_cycle_symptoms_title"
                 android:textSize="20sp"
                 android:textStyle="bold"
                 android:layout_marginBottom="16dp"/>
@@ -193,7 +193,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Bleeding / Flow:"
+                        android:text="@string/checkin_bleeding_flow_title"
                         android:textColor="@color/text_dark"
                         android:textSize="15sp"
                         android:textStyle="bold"
@@ -213,7 +213,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="None"
+                            android:text="@string/checkin_flow_none"
                             android:textSize="13sp" />
 
                         <com.google.android.material.button.MaterialButton
@@ -222,7 +222,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Spotting"
+                            android:text="@string/checkin_flow_spotting"
                             android:textSize="13sp" />
 
                         <com.google.android.material.button.MaterialButton
@@ -231,7 +231,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Period"
+                            android:text="@string/checkin_flow_period"
                             android:textSize="13sp" />
                     </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -250,7 +250,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Current cycle phase:"
+                        android:text="@string/checkin_cycle_phase_title"
                         android:textColor="@color/text_dark"
                         android:textSize="15sp"
                         android:textStyle="bold"
@@ -271,7 +271,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Physical Pain &amp; Cramps"
+                        android:text="@string/checkin_physical_pain_title"
                         android:textColor="@color/text_dark"
                         android:textSize="15sp"
                         android:textStyle="bold"
@@ -280,7 +280,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Rate physical pain or cramps from 0 (none) to 6 (severe):"
+                        android:text="@string/checkin_physical_pain_instruction"
                         android:textColor="@color/text_light_gray"
                         android:textSize="13sp"
                         android:layout_marginBottom="8dp"/>
@@ -306,7 +306,7 @@
                 android:id="@+id/btnSubmitCheckin"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
-                android:text="Complete check-in"
+                android:text="@string/checkin_submit_button"
                 android:textSize="16sp"
                 app:backgroundTint="@color/forest_green"
                 app:cornerRadius="28dp"/>

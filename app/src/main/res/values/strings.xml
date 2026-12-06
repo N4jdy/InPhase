@@ -116,4 +116,17 @@
     <string name="notifications_system_header">SYSTEM PERMISSIONS</string>
     <string name="notifications_system_desc">Android system notifications must be allowed for reminders to appear.</string>
     <string name="notifications_system_button">Open System Settings</string>
+
+    <!-- Daily Readiness Layout Strings -->
+    <string name="checkin_vitals_rhr_hint">Resting heart rate (bpm)</string>
+    <string name="checkin_vitals_sleep_hint">Sleep duration (hours, e.g. 7.5)</string>
+    <string name="checkin_cycle_symptoms_title">Cycle tracking &amp; symptoms</string>
+    <string name="checkin_bleeding_flow_title">Bleeding / Flow:</string>
+    <string name="checkin_flow_none">None</string>
+    <string name="checkin_flow_spotting">Spotting</string>
+    <string name="checkin_flow_period">Period</string>
+    <string name="checkin_cycle_phase_title">Current cycle phase:</string>
+    <string name="checkin_physical_pain_title">Physical Pain &amp; Cramps</string>
+    <string name="checkin_physical_pain_instruction">Rate physical pain or cramps from 0 (none) to 6 (severe):</string>
+    <string name="checkin_submit_button">Complete check-in</string>
 </resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="tgCycleFlow" type="id" />
+    <item name="btnFlowNone" type="id" />
+    <item name="btnFlowSpotting" type="id" />
+    <item name="btnFlowPeriod" type="id" />
+</resources>
