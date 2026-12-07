@@ -37,6 +37,9 @@
         <activity android:name=".TrainingDetailActivity" android:exported="false" />
         <activity android:name=".AthleteDetailActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="false" />
+        <activity android:name=".PrivacySettingsActivity" android:exported="false" />
+        <activity android:name=".NotificationSettingsActivity" android:exported="false" />
+        <activity android:name=".WearableSettingsActivity" android:exported="false" />
         <activity android:name=".health.WearableOnboardingActivity" android:exported="false" />
 
         <!-- WelcomeActivity is the launch screen -->

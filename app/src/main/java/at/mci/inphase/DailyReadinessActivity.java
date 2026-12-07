@@ -170,7 +170,12 @@ public class DailyReadinessActivity extends AppCompatActivity {
 
     /** Fills resting heart rate and sleep duration of last night from Health Connect. */
     private void syncWearableData() {
-        int status = healthConnect.getStatus();
+        int status;
+        try {
+            status = healthConnect.getStatus();
+        } catch (Throwable e) {
+            status = HealthConnectManager.STATUS_NOT_INSTALLED;
+        }
         if (status != HealthConnectManager.STATUS_AVAILABLE) {
             btnConnectWearable.setVisibility(View.GONE);
             tvWearableStatus.setText(status == HealthConnectManager.STATUS_UPDATE_REQUIRED

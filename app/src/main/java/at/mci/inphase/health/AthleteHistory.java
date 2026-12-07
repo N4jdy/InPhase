@@ -30,8 +30,8 @@ import at.mci.inphase.health.status.KebItem;
  */
 public final class AthleteHistory {
 
-    /** Enough for a 28-day baseline plus 28 days of statistics. */
-    public static final int DEFAULT_DAYS = 60;
+    /** Enough for a 28-day baseline plus up to 1 year of statistics. */
+    public static final int DEFAULT_DAYS = 365;
 
     private AthleteHistory() {
     }
@@ -48,6 +48,10 @@ public final class AthleteHistory {
                 db.collection("workloads").whereEqualTo("userID", userId).get());
         CompletableFuture<List<WearableDay>> wearable = readWearable(context, days);
 
+        String userEmail = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser() != null
+                ? com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser().getEmail()
+                : null;
+
         return CompletableFuture.allOf(checkins, workloads, wearable).thenApply(ignored -> {
             Map<LocalDate, DayInput> byDate = new TreeMap<>();
             for (LocalDate d = first; !d.isAfter(today); d = d.plusDays(1)) {
@@ -56,7 +60,8 @@ public final class AthleteHistory {
             applyWearable(byDate, wearable.join());
             applyCheckins(byDate, checkins.join());
             applyWorkloads(byDate, workloads.join(), first);
-            return new ArrayList<>(byDate.values());
+            List<DayInput> list = new ArrayList<>(byDate.values());
+            return AthleteMockData.populateIfMockActive(context, userEmail, list, days);
         });
     }
 
@@ -98,6 +103,13 @@ public final class AthleteHistory {
                     }
                 }
             }
+
+            String flow = doc.getString("cycleFlow");
+            if (flow != null) d.cycleFlow = flow;
+            String periodStart = doc.getString("periodStartDate");
+            if (periodStart != null) d.periodStartDate = periodStart;
+            Long pain = doc.getLong("physicalPain");
+            if (pain != null) d.physicalPain = pain.intValue();
 
             // Values typed in by hand fill the gaps when there is no wearable data
             Long rhr = doc.getLong("restingHeartRate");

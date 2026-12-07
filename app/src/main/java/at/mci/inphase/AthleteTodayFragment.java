@@ -100,6 +100,7 @@ public class AthleteTodayFragment extends Fragment {
 
     private LinearLayout layoutTrainingsList;
     private MaterialCardView cardEmptyState;
+    private TextView tvYourPlanHeader;
 
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
@@ -140,11 +141,22 @@ public class AthleteTodayFragment extends Fragment {
 
         layoutTrainingsList = view.findViewById(R.id.layoutTrainingsList);
         cardEmptyState = view.findViewById(R.id.cardEmptyState);
+        tvYourPlanHeader = view.findViewById(R.id.tvYourPlanHeader);
 
         setupCalendarStrip();
 
         // The check-in always belongs to today; it can be changed during the day
         cardDailyCheckin.setOnClickListener(v -> {
+            LocalDate selected = selectedLocalDate();
+            if (selected.isAfter(LocalDate.now())) {
+                at.mci.inphase.ui.WarningDialog.showFutureDateWarning(requireContext(), null);
+                return;
+            } else if (selected.isBefore(LocalDate.now().minusDays(7))) {
+                at.mci.inphase.ui.WarningDialog.showPastLimitWarning(requireContext(), null, () -> {
+                    startActivity(new Intent(requireContext(), SettingsActivity.class));
+                });
+                return;
+            }
             if (!isToday(selectedDate)) return;
             Intent intent = new Intent(getActivity(), DailyReadinessActivity.class);
             startActivity(intent);
@@ -178,9 +190,7 @@ public class AthleteTodayFragment extends Fragment {
         List<Calendar> weekDays = new ArrayList<>();
         Calendar cal = Calendar.getInstance();
 
-        // Start from Monday of current week
-        cal.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY);
-
+        // Start from today and show the next 6 days (7 days total)
         for (int dayIndex = 0; dayIndex < 7; dayIndex++) {
             Calendar day = (Calendar) cal.clone();
             weekDays.add(day);
@@ -191,22 +201,31 @@ public class AthleteTodayFragment extends Fragment {
         CalendarStripAdapter calendarAdapter = new CalendarStripAdapter(weekDays, selectedDate, clickedDate -> {
             selectedDate = clickedDate;
             updateDateHeader();
+            updatePlanHeader();
             loadDateSpecificData();
             renderStatus();
         });
         rvCalendarStrip.setAdapter(calendarAdapter);
 
         updateDateHeader();
+        updatePlanHeader();
     }
 
     private void updateDateHeader() {
         SimpleDateFormat sdf = new SimpleDateFormat("EEEE, MMM d", Locale.ENGLISH);
-        String formattedDate = sdf.format(selectedDate.getTime());
+        Calendar today = Calendar.getInstance();
+        String formattedToday = sdf.format(today.getTime());
+        tvSelectedDateSubtitle.setText(getString(R.string.today_date_format, formattedToday));
+    }
 
+    private void updatePlanHeader() {
+        if (tvYourPlanHeader == null) return;
         if (isToday(selectedDate)) {
-            tvSelectedDateSubtitle.setText(getString(R.string.today_date_format, formattedDate));
+            tvYourPlanHeader.setText(getString(R.string.your_plan_header));
         } else {
-            tvSelectedDateSubtitle.setText(formattedDate);
+            SimpleDateFormat sdf = new SimpleDateFormat("EEEE, dd.MM.", Locale.ENGLISH);
+            String formattedDay = sdf.format(selectedDate.getTime());
+            tvYourPlanHeader.setText(getString(R.string.your_plan_for_date, formattedDay));
         }
     }
 

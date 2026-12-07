@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    app:cardBackgroundColor="@color/white"
+    app:cardCornerRadius="20dp"
+    app:cardElevation="6dp"
+    app:strokeColor="@color/pastel_green"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <!-- Top Header Icon / Pill Badge -->
+        <ImageView
+            android:id="@+id/imgDialogIcon"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/circle_gray"
+            android:backgroundTint="@color/mint_soft_bg"
+            android:contentDescription="@null"
+            android:padding="10dp"
+            android:src="@drawable/ic_lock"
+            app:tint="@color/forest_green" />
+
+        <!-- Small CAPS Overline Header -->
+        <TextView
+            android:id="@+id/tvDialogOverline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:letterSpacing="0.08"
+            android:textAllCaps="true"
+            android:textColor="@color/forest_green"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <!-- Main Headline Title -->
+        <TextView
+            android:id="@+id/tvDialogTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:textColor="@color/text_dark"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <!-- Body Message -->
+        <TextView
+            android:id="@+id/tvDialogMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"
+            android:lineSpacingExtra="3dp"
+            android:textColor="@color/text_light_gray"
+            android:textSize="14sp" />
+
+        <!-- Primary Action Button (Green Pill) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDialogPrimary"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:textColor="@color/white"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/forest_green"
+            app:cornerRadius="26dp" />
+
+        <!-- Secondary Button (Text / Outlined) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDialogSecondary"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/text_light_gray"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

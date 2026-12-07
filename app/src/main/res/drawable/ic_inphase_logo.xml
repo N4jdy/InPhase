@@ -5,17 +5,29 @@
     android:viewportWidth="48"
     android:viewportHeight="48">
 
-    <!-- Background Circle -->
+    <!-- Background Solid Green Circle (48dp Diameter) -->
     <path
         android:fillColor="#2D6A4F"
         android:pathData="M24,0 C37.25,0 48,10.75 48,24 C48,37.25 37.25,48 24,48 C10.75,48 0,37.25 0,24 C0,10.75 10.75,0 24,0 Z"/>
 
-    <!-- Pulse / Sine Wave Icon -->
+    <!-- Pulse Heart Emblem in Crisp White (75% Proportions of Circle, Centered at 24, 24) -->
+    <group
+        android:scaleX="1.4"
+        android:scaleY="1.4"
+        android:translateX="7.2"
+        android:translateY="8.4">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M12,21.35l-1.45,-1.32C5.4,15.36 2,12.28 2,8.5 2,5.42 4.42,3 7.5,3c1.74,0 3.41,0.81 4.5,2.09C13.09,3.81 14.76,3 16.5,3 19.58,3 22,5.42 22,8.5c0,3.78 -3.4,6.86 -8.55,11.54L12,21.35z" />
+    </group>
+
+    <!-- InPhase Dynamic Wave Pulse Line (75% Width = 36dp, Centered at 24, 24) -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M12,25 L18,25 L21,17 L25,31 L29,21 L32,25 L36,25"
-        android:strokeWidth="3"
-        android:strokeColor="#FFFFFF"
+        android:fillColor="#00000000"
+        android:pathData="M6,24h8l2.5,-5.2l4.2,10.4l3.5,-6.8l2.5,1.6h15.3"
+        android:strokeWidth="2.5"
+        android:strokeColor="#2D6A4F"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"/>
+
 </vector>

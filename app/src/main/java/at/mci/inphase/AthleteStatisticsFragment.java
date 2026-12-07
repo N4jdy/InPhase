@@ -103,6 +103,7 @@ public class AthleteStatisticsFragment extends Fragment {
 
         addSrssProfileCard(history, from, to, config);
         addSrssTrendCard(history, from, to, config);
+        addPeriodAndPainCard(history, from, to);
         addCard(R.string.stats_hrv_title, R.string.stats_hrv_hint,
                 calculator.vitalSeries(history, VitalMetric.HRV, from, to),
                 config.vitalYellow, 0, false, v -> fmt("%.0f ms", v));
@@ -212,6 +213,124 @@ public class AthleteStatisticsFragment extends Fragment {
         subtitle.setText(date.equals(to) ? getString(R.string.srss_profile_today)
                 : getString(R.string.srss_profile_last, date.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH))));
         setChip(chip, worst, chipText(worst));
+        layoutStatCards.addView(card);
+    }
+
+    private void addPeriodAndPainCard(List<DayInput> history, LocalDate defaultFrom, LocalDate defaultTo) {
+        View card = LayoutInflater.from(requireContext()).inflate(R.layout.item_stat_card, layoutStatCards, false);
+        TextView tvTitle = card.findViewById(R.id.tvStatTitle);
+        TextView tvValue = card.findViewById(R.id.tvStatValue);
+        TextView tvBaseline = card.findViewById(R.id.tvStatBaseline);
+        TextView tvChip = card.findViewById(R.id.tvStatChip);
+        TextView tvHint = card.findViewById(R.id.tvStatHint);
+        TrendChartView chart = card.findViewById(R.id.chartStat);
+
+        tvTitle.setText("Menstrual Cycle & Physical Pain");
+        tvChip.setText("Cycle Tracking");
+
+        // 1. Search history for the latest period start date
+        LocalDate lastPeriodDate = null;
+        for (int i = history.size() - 1; i >= 0; i--) {
+            DayInput d = history.get(i);
+            if (d.periodStartDate != null && !d.periodStartDate.isEmpty()) {
+                try {
+                    lastPeriodDate = LocalDate.parse(d.periodStartDate);
+                    break;
+                } catch (Exception ignored) {
+                }
+            } else if ("Period".equalsIgnoreCase(d.cycleFlow)) {
+                lastPeriodDate = d.date;
+                break;
+            }
+        }
+
+        DateTimeFormatter dateFmt = DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.ENGLISH);
+
+        if (lastPeriodDate == null) {
+            tvValue.setText("Cycle Data");
+            tvBaseline.setText("Not enough data collected yet");
+        } else {
+            long daysAgo = java.time.temporal.ChronoUnit.DAYS.between(lastPeriodDate, LocalDate.now());
+            LocalDate predictedNext = lastPeriodDate.plusDays(28);
+
+            String text1 = "Last period started " + daysAgo + " days ago (" + lastPeriodDate.format(dateFmt) + ")";
+            String text2 = "Predicted start of next period: " + predictedNext.format(dateFmt);
+
+            tvValue.setText(daysAgo + " days ago");
+            tvBaseline.setText(text1 + "\n" + text2);
+        }
+
+        // 2. Setup Time Range Filter Chips: "30 Days", "6 Months", "1 Year"
+        ChipGroup group = new ChipGroup(requireContext());
+        group.setSingleLine(true);
+        group.setSingleSelection(true);
+        group.setSelectionRequired(true);
+
+        Chip chip30Days = selectorChip("30 Days");
+        Chip chip6Months = selectorChip("6 Months");
+        Chip chip1Year = selectorChip("1 Year");
+
+        group.addView(chip30Days);
+        group.addView(chip6Months);
+        group.addView(chip1Year);
+
+        Runnable updatePainChart = () -> {
+            LocalDate toDate = LocalDate.now();
+            LocalDate fromDate;
+            if (chip1Year.isChecked()) {
+                fromDate = toDate.minusYears(1);
+            } else if (chip6Months.isChecked()) {
+                fromDate = toDate.minusMonths(6);
+            } else {
+                fromDate = toDate.minusDays(29);
+            }
+
+            List<SeriesPoint> painSeries = new ArrayList<>();
+            double totalPain = 0;
+            int painCount = 0;
+
+            for (DayInput d : history) {
+                if (d.date.isBefore(fromDate) || d.date.isAfter(toDate)) continue;
+                Double painVal = d.physicalPain != null ? d.physicalPain.doubleValue() : null;
+                if (painVal != null) {
+                    totalPain += painVal;
+                    painCount++;
+                }
+            }
+
+            Double baselinePain = painCount > 0 ? totalPain / painCount : null;
+
+            for (DayInput d : history) {
+                if (d.date.isBefore(fromDate) || d.date.isAfter(toDate)) continue;
+                Double painVal = d.physicalPain != null ? d.physicalPain.doubleValue() : null;
+                StatusLevel level = painVal == null ? StatusLevel.GREY
+                        : (painVal <= 1 ? StatusLevel.GREEN : (painVal <= 3 ? StatusLevel.YELLOW : StatusLevel.RED));
+                painSeries.add(new StatusCalculator.SeriesPoint(d.date, painVal, baselinePain, level));
+            }
+
+            chart.setVisibility(View.VISIBLE);
+            chart.setFixedRange(0.0, 6.0);
+            chart.setData(painSeries, 0, 1.0, true, v -> String.format(Locale.US, "%.0f", v));
+        };
+
+        chip30Days.setOnCheckedChangeListener((btn, checked) -> { if (checked) updatePainChart.run(); });
+        chip6Months.setOnCheckedChangeListener((btn, checked) -> { if (checked) updatePainChart.run(); });
+        chip1Year.setOnCheckedChangeListener((btn, checked) -> { if (checked) updatePainChart.run(); });
+
+        HorizontalScrollView scroll = new HorizontalScrollView(requireContext());
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.addView(group);
+
+        LinearLayout content = (LinearLayout) ((ViewGroup) card).getChildAt(0);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = Math.round(6 * getResources().getDisplayMetrics().density);
+        content.addView(scroll, 2, params);
+
+        chip30Days.setChecked(true);
+        updatePainChart.run();
+
+        tvHint.setText("Physical pain & cramps inputs (0-6) over selected time range.");
         layoutStatCards.addView(card);
     }
 

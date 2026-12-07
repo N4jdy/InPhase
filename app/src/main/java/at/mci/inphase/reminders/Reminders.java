@@ -52,6 +52,10 @@ public final class Reminders {
     private static final String PREFS = "inphase_reminders";
     private static final String KEY_ENABLED = "enabled";
     private static final String KEY_PERMISSION_ASKED = "permission_asked";
+    private static final String KEY_CHECKIN_HOUR = "checkin_hour";
+    private static final String KEY_CHECKIN_MINUTE = "checkin_minute";
+    private static final String KEY_RATING_HOUR = "rating_hour";
+    private static final String KEY_RATING_MINUTE = "rating_minute";
 
     private Reminders() {
     }
@@ -66,6 +70,59 @@ public final class Reminders {
         prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply();
         if (enabled) schedule(context, role);
         else cancelAll(context);
+    }
+
+    public static LocalTime getCheckinTime(Context context) {
+        int hour = prefs(context).getInt(KEY_CHECKIN_HOUR, 9);
+        int minute = prefs(context).getInt(KEY_CHECKIN_MINUTE, 0);
+        return LocalTime.of(hour, minute);
+    }
+
+    public static void setCheckinTime(Context context, int hour, int minute, String role) {
+        prefs(context).edit()
+                .putInt(KEY_CHECKIN_HOUR, hour)
+                .putInt(KEY_CHECKIN_MINUTE, minute)
+                .apply();
+        if (isEnabled(context)) {
+            reschedule(context, role);
+        }
+    }
+
+    public static LocalTime getRatingTime(Context context) {
+        int hour = prefs(context).getInt(KEY_RATING_HOUR, 20);
+        int minute = prefs(context).getInt(KEY_RATING_MINUTE, 0);
+        return LocalTime.of(hour, minute);
+    }
+
+    public static void setRatingTime(Context context, int hour, int minute, String role) {
+        prefs(context).edit()
+                .putInt(KEY_RATING_HOUR, hour)
+                .putInt(KEY_RATING_MINUTE, minute)
+                .apply();
+        if (isEnabled(context)) {
+            reschedule(context, role);
+        }
+    }
+
+    public static void reschedule(Context context, String role) {
+        if (!isEnabled(context)) return;
+        createChannel(context);
+        WorkManager wm = WorkManager.getInstance(context);
+        if (User.ROLE_ATHLETE.equals(role) || role == null) {
+            enqueueDailyReplace(wm, WORK_CHECKIN, getCheckinTime(context), AthleteReminderWorker.class,
+                    new Data.Builder().putString(AthleteReminderWorker.KEY_KIND, AthleteReminderWorker.KIND_CHECKIN).build());
+            enqueueDailyReplace(wm, WORK_RATING, getRatingTime(context), AthleteReminderWorker.class,
+                    new Data.Builder().putString(AthleteReminderWorker.KEY_KIND, AthleteReminderWorker.KIND_RATING).build());
+        }
+    }
+
+    private static void enqueueDailyReplace(WorkManager wm, String name, LocalTime time,
+                                             Class<? extends androidx.work.ListenableWorker> worker, Data input) {
+        PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(worker, 1, TimeUnit.DAYS)
+                .setInitialDelay(delayUntil(time, LocalDateTime.now()).toMillis(), TimeUnit.MILLISECONDS)
+                .setInputData(input)
+                .build();
+        wm.enqueueUniquePeriodicWork(name, ExistingPeriodicWorkPolicy.REPLACE, request);
     }
 
     /** True once the app has asked for the notification permission (only asked once automatically). */
@@ -100,9 +157,9 @@ public final class Reminders {
             enqueueDaily(wm, WORK_COACH_PLAN, COACH_PLAN_TIME, CoachReminderWorker.class, Data.EMPTY);
         } else if (User.ROLE_ATHLETE.equals(role)) {
             wm.cancelUniqueWork(WORK_COACH_PLAN);
-            enqueueDaily(wm, WORK_CHECKIN, CHECKIN_TIME, AthleteReminderWorker.class,
+            enqueueDaily(wm, WORK_CHECKIN, getCheckinTime(context), AthleteReminderWorker.class,
                     new Data.Builder().putString(AthleteReminderWorker.KEY_KIND, AthleteReminderWorker.KIND_CHECKIN).build());
-            enqueueDaily(wm, WORK_RATING, RATING_TIME, AthleteReminderWorker.class,
+            enqueueDaily(wm, WORK_RATING, getRatingTime(context), AthleteReminderWorker.class,
                     new Data.Builder().putString(AthleteReminderWorker.KEY_KIND, AthleteReminderWorker.KIND_RATING).build());
         }
     }

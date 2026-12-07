@@ -26,6 +26,7 @@
     <string name="prognosis_red">Low recovery – focus on regeneration</string>
     <string name="prognosis_red_sub">High fatigue. Today is about regeneration.</string>
     <string name="your_plan_header">Your plan for today</string>
+    <string name="your_plan_for_date">Your plan for %1$s</string>
     <string name="checkin_pending_sub">Check-in pending • Tap to fill in</string>
     <string name="rate_pending_sub">Rating pending • Tap to rate</string>
     <string name="rate_done_sub">Rated ✓ • RPE %1$d</string>
@@ -80,6 +81,54 @@
     <string name="status_low">Low recovery</string>
     <string name="status_checkin_pending">No check-in today yet</string>
     <string name="error_unknown_role">Your account has no valid role. Please contact your coach.</string>
+
+    <!-- Future Date Warning Dialog -->
+    <string name="future_date_overline">INPUT NOT ALLOWED</string>
+    <string name="future_date_warning_title">Future Date Selected</string>
+    <string name="future_date_warning_message">Inputs and changes cannot be made for future dates.</string>
+
+    <!-- Past Date Limit Warning Dialog -->
+    <string name="past_limit_overline">TIME WINDOW EXPIRED</string>
+    <string name="past_limit_warning_title">Date Older Than 7 Days</string>
+    <string name="past_limit_warning_message">Inputs and edits are only possible up to 7 days in the past. To avoid missing future check-ins, you can adjust your reminder notifications.</string>
+    <string name="past_limit_action_reminders">Adjust Notifications</string>
+    <string name="dialog_button_ok">OK</string>
+
+    <!-- Subcategory Settings Strings -->
+    <string name="settings_sub_privacy_title">Privacy &amp; Sharing</string>
+    <string name="settings_sub_privacy_desc">Manage what your coach can see per category</string>
+    <string name="settings_sub_notifications_title">Notifications &amp; Reminders</string>
+    <string name="settings_sub_notifications_desc">Check-in reminders, rating alerts &amp; settings</string>
+    <string name="settings_sub_wearables_title">Wearables &amp; Health Connect</string>
+    <string name="settings_sub_wearables_desc">Manage your wearable connection &amp; vitals sync</string>
+
+    <!-- Notification Settings Screen -->
+    <string name="notifications_screen_title">Notifications</string>
+    <string name="notifications_master_title">Enable Reminders</string>
+    <string name="notifications_master_desc">Automatically schedule daily check-in and session rating reminders.</string>
+    <string name="notifications_schedule_header">AUTOMATED REMINDERS</string>
+    <string name="profile_change_notification_settings">Change Notification Settings</string>
+    <string name="reminder_toggle_sub_times">Check-in at %1$s • Session rating at %2$s</string>
+    <string name="notifications_checkin_title">Morning Check-in Reminder</string>
+    <string name="notifications_checkin_desc">Scheduled daily at 09:00 AM if today\'s check-in is missing.</string>
+    <string name="notifications_rating_title">Session Rating Reminder</string>
+    <string name="notifications_rating_desc">Scheduled daily at 08:00 PM if you have unrated sessions today.</string>
+    <string name="notifications_system_header">SYSTEM PERMISSIONS</string>
+    <string name="notifications_system_desc">Android system notifications must be allowed for reminders to appear.</string>
+    <string name="notifications_system_button">Open System Settings</string>
+
+    <!-- Daily Readiness Layout Strings -->
+    <string name="checkin_vitals_rhr_hint">Resting heart rate (bpm)</string>
+    <string name="checkin_vitals_sleep_hint">Sleep duration (hours, e.g. 7.5)</string>
+    <string name="checkin_cycle_symptoms_title">Cycle tracking &amp; symptoms</string>
+    <string name="checkin_bleeding_flow_title">Bleeding / Flow:</string>
+    <string name="checkin_flow_none">None</string>
+    <string name="checkin_flow_spotting">Spotting</string>
+    <string name="checkin_flow_period">Period</string>
+    <string name="checkin_cycle_phase_title">Current cycle phase:</string>
+    <string name="checkin_physical_pain_title">Physical Pain &amp; Cramps</string>
+    <string name="checkin_physical_pain_instruction">Rate physical pain or cramps from 0 (none) to 6 (severe):</string>
+    <string name="checkin_submit_button">Complete check-in</string>
     <string name="session_rating_not_available">You can only rate a session after its scheduled end time.</string>
     <string name="session_rating_upcoming">Upcoming - available after session end</string>
 

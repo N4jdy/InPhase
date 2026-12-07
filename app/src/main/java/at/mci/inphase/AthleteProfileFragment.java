@@ -246,7 +246,10 @@ public class AthleteProfileFragment extends Fragment {
     private void setupReminderSwitch(View view) {
         MaterialSwitch switchReminders = view.findViewById(R.id.switchReminders);
         TextView tvRemindersSub = view.findViewById(R.id.tvRemindersSub);
-        tvRemindersSub.setText(R.string.reminder_toggle_sub_athlete);
+        View btnChangeNotificationSettings = view.findViewById(R.id.btnChangeNotificationSettings);
+
+        updateRemindersSubtitle(tvRemindersSub);
+
         switchReminders.setChecked(Reminders.isEnabled(requireContext()) && !Reminders.needsPermission(requireContext()));
         switchReminders.setOnCheckedChangeListener((button, checked) -> {
             Reminders.setEnabled(requireContext(), checked, User.ROLE_ATHLETE);
@@ -255,5 +258,31 @@ public class AthleteProfileFragment extends Fragment {
             }
         });
         this.switchReminders = switchReminders;
+
+        if (btnChangeNotificationSettings != null) {
+            btnChangeNotificationSettings.setOnClickListener(v -> startActivity(new Intent(getActivity(), NotificationSettingsActivity.class)));
+        }
+    }
+
+    private void updateRemindersSubtitle(TextView tvRemindersSub) {
+        if (tvRemindersSub == null || getContext() == null) return;
+        java.time.LocalTime checkin = Reminders.getCheckinTime(requireContext());
+        java.time.LocalTime rating = Reminders.getRatingTime(requireContext());
+        String checkinStr = String.format(Locale.getDefault(), "%02d:%02d", checkin.getHour(), checkin.getMinute());
+        String ratingStr = String.format(Locale.getDefault(), "%02d:%02d", rating.getHour(), rating.getMinute());
+        tvRemindersSub.setText(getString(R.string.reminder_toggle_sub_times, checkinStr, ratingStr));
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (getView() != null && getContext() != null) {
+            TextView tvRemindersSub = getView().findViewById(R.id.tvRemindersSub);
+            MaterialSwitch switchReminders = getView().findViewById(R.id.switchReminders);
+            updateRemindersSubtitle(tvRemindersSub);
+            if (switchReminders != null) {
+                switchReminders.setChecked(Reminders.isEnabled(requireContext()) && !Reminders.needsPermission(requireContext()));
+            }
+        }
     }
 }

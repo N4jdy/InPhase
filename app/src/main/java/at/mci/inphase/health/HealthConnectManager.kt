@@ -66,20 +66,32 @@ class HealthConnectManager(context: Context) {
     }
 
     /** Whether Health Connect can be used on this device (see STATUS_*). */
-    fun getStatus(): Int = when (HealthConnectClient.getSdkStatus(appContext)) {
-        HealthConnectClient.SDK_AVAILABLE -> STATUS_AVAILABLE
-        HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> STATUS_UPDATE_REQUIRED
-        else -> STATUS_NOT_INSTALLED
+    fun getStatus(): Int = try {
+        when (HealthConnectClient.getSdkStatus(appContext)) {
+            HealthConnectClient.SDK_AVAILABLE -> STATUS_AVAILABLE
+            HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> STATUS_UPDATE_REQUIRED
+            else -> STATUS_NOT_INSTALLED
+        }
+    } catch (e: Throwable) {
+        STATUS_NOT_INSTALLED
     }
 
     /** Returns the Health Connect permissions granted so far. */
     fun getGrantedPermissions(): CompletableFuture<Set<String>> = scope.future {
-        client.permissionController.getGrantedPermissions()
+        try {
+            client.permissionController.getGrantedPermissions()
+        } catch (e: Throwable) {
+            emptySet()
+        }
     }
 
     /** Disconnects InPhase from Health Connect: revokes all permissions granted to the app. */
     fun revokeAllPermissions(): CompletableFuture<Unit> = scope.future {
-        client.permissionController.revokeAllPermissions()
+        try {
+            client.permissionController.revokeAllPermissions()
+        } catch (e: Throwable) {
+            // Ignored
+        }
     }
 
     /** Opens the Health Connect settings, where the athlete manages sources and permissions. */
@@ -92,7 +104,11 @@ class HealthConnectManager(context: Context) {
      * permission was granted.
      */
     fun readDays(days: Int): CompletableFuture<List<WearableDay>> = scope.future {
-        readDaysInternal(days)
+        try {
+            readDaysInternal(days)
+        } catch (e: Throwable) {
+            emptyList()
+        }
     }
 
     private suspend fun readDaysInternal(days: Int): List<WearableDay> {

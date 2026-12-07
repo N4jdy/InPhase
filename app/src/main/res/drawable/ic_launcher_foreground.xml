@@ -5,25 +5,37 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Outer Soft Mint Decorative Ring -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M54,54m-28,0a28,28 0,1 1,56 0a28,28 0,1 1,-56 0"
-        android:strokeWidth="2"
-        android:strokeColor="#52B788" />
+    <!-- InPhase Logo Emblem in Adaptive Launcher Foreground -->
+    <group
+        android:scaleX="1.4"
+        android:scaleY="1.4"
+        android:translateX="20.4"
+        android:translateY="20.4">
 
-    <!-- Pulse Heart Emblem in Crisp White -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,67l-2.05,-1.87C42.8,59.38 37.5,54.58 37.5,48.7c0,-4.78 3.76,-8.54 8.54,-8.54c2.7,0 5.29,1.26 6.96,3.24C54.67,41.42 57.26,40.16 59.96,40.16C64.74,40.16 68.5,43.92 68.5,48.7c0,5.88 -5.3,10.68 -14.45,16.45L54,67z" />
+        <!-- Background Solid Green Circle -->
+        <path
+            android:fillColor="#2D6A4F"
+            android:pathData="M24,0 C37.25,0 48,10.75 48,24 C48,37.25 37.25,48 24,48 C10.75,48 0,37.25 0,24 C0,10.75 10.75,0 24,0 Z"/>
 
-    <!-- InPhase Dynamic Wave Pulse Line -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M32,51h9l3,-6l5,12l4,-8l3,2h19"
-        android:strokeWidth="3"
-        android:strokeColor="#52B788"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        <!-- Pulse Heart Emblem in Crisp White -->
+        <group
+            android:scaleX="1.4"
+            android:scaleY="1.4"
+            android:translateX="7"
+            android:translateY="8">
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M12,21.35l-1.45,-1.32C5.4,15.36 2,12.28 2,8.5 2,5.42 4.42,3 7.5,3c1.74,0 3.41,0.81 4.5,2.09C13.09,3.81 14.76,3 16.5,3 19.58,3 22,5.42 22,8.5c0,3.78 -3.4,6.86 -8.55,11.54L12,21.35z" />
+        </group>
+
+        <!-- InPhase Dynamic Wave Pulse Line -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M6,24h8l2.5,-5.2l4.2,10.4l3.5,-6.8l2.5,1.6h15.3"
+            android:strokeWidth="2.5"
+            android:strokeColor="#2D6A4F"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"/>
+    </group>
 
 </vector>

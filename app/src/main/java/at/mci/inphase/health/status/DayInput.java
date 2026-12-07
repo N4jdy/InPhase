@@ -22,12 +22,16 @@ public class DayInput {
     /** SRSS answers (0–6); empty if no check-in was done that day */
     public final Map<KebItem, Integer> keb = new EnumMap<>(KebItem.class);
 
+    @Nullable public String cycleFlow;      // "None", "Spotting", "Period"
+    @Nullable public String periodStartDate; // "YYYY-MM-DD"
+    @Nullable public Integer physicalPain;   // 0..6
+
     public DayInput(LocalDate date) {
         this.date = date;
     }
 
     public boolean hasCheckin() {
-        return !keb.isEmpty();
+        return !keb.isEmpty() || cycleFlow != null || physicalPain != null;
     }
 
     @Nullable
