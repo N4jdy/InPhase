@@ -1,23 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="Base.Theme.InPhase" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Base.Theme.InPhase" parent="Theme.Material3.Light.NoActionBar">
+        <!-- Always light: the layouts use light backgrounds, so dark-mode text colours would be unreadable -->
         <!-- Primary colors -->
         <item name="colorPrimary">@color/forest_green</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorPrimaryContainer">@color/pastel_green</item>
         <item name="colorOnPrimaryContainer">@color/forest_green_dark</item>
         
-        <!-- Secondary colors -->
-        <item name="colorSecondary">@color/pastel_green_light</item>
-        <item name="colorOnSecondary">@color/text_dark</item>
+        <!-- Secondary colors. Material uses colorSecondary as accent (date picker header,
+             selected day, switches), so it has to be a strong colour; light fills go into
+             the containers. -->
+        <item name="colorSecondary">@color/forest_green</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorSecondaryContainer">@color/pastel_green_light</item>
+        <item name="colorOnSecondaryContainer">@color/forest_green_dark</item>
+        <item name="colorTertiary">@color/forest_green_dark</item>
+        <item name="colorOnTertiary">@color/white</item>
+        <item name="colorAccent">@color/forest_green</item>
+        <item name="colorControlActivated">@color/forest_green</item>
         
         <!-- Background & surfaces -->
         <item name="android:windowBackground">@color/background_light</item>
         <item name="colorSurface">@color/white</item>
         <item name="colorOnSurface">@color/text_dark</item>
+        <item name="colorOnSurfaceVariant">@color/text_light_gray</item>
+        <item name="colorOutline">@color/text_light_gray</item>
+        <item name="android:textColorPrimary">@color/text_dark</item>
+        <item name="android:textColorSecondary">@color/text_light_gray</item>
+        <item name="android:datePickerDialogTheme">@style/ThemeOverlay.InPhase.DatePicker</item>
+        <item name="android:timePickerDialogTheme">@style/ThemeOverlay.InPhase.DatePicker</item>
+        <item name="android:textColorHint">@color/text_light_gray</item>
         <item name="colorError">@color/error_color</item>
         <item name="colorOnError">@color/white</item>
     </style>
 
     <style name="Theme.InPhase" parent="Base.Theme.InPhase" />
+
+    <!-- Date and time picker dialogs (framework): green header with white text, strong day numbers -->
+    <style name="ThemeOverlay.InPhase.DatePicker" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">@color/forest_green</item>
+        <item name="android:colorControlActivated">@color/forest_green</item>
+        <item name="android:textColorPrimary">@color/text_dark</item>
+        <item name="android:textColorSecondary">@color/text_light_gray</item>
+        <item name="android:textColorPrimaryInverse">@color/white</item>
+        <item name="android:textColorSecondaryInverse">@color/pastel_green</item>
+    </style>
 </resources>

@@ -3,6 +3,7 @@ package at.mci.inphase;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -33,6 +34,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import at.mci.inphase.health.AthleteHistory;
+import at.mci.inphase.health.status.CycleInsights;
 import at.mci.inphase.health.status.DayInput;
 import at.mci.inphase.health.status.KebItem;
 import at.mci.inphase.health.status.StatusCalculator;
@@ -104,6 +106,7 @@ public class AthleteStatisticsFragment extends Fragment {
         addSrssProfileCard(history, from, to, config);
         addSrssTrendCard(history, from, to, config);
         addPeriodAndPainCard(history, from, to);
+        addCyclePhaseCard(history);
         addCard(R.string.stats_hrv_title, R.string.stats_hrv_hint,
                 calculator.vitalSeries(history, VitalMetric.HRV, from, to),
                 config.vitalYellow, 0, false, v -> fmt("%.0f ms", v));
@@ -225,39 +228,27 @@ public class AthleteStatisticsFragment extends Fragment {
         TextView tvHint = card.findViewById(R.id.tvStatHint);
         TrendChartView chart = card.findViewById(R.id.chartStat);
 
-        tvTitle.setText("Menstrual Cycle & Physical Pain");
-        tvChip.setText("Cycle Tracking");
+        tvTitle.setText(R.string.cycle_card_title);
+        tvChip.setText(R.string.cycle_card_chip);
 
-        // 1. Search history for the latest period start date
-        LocalDate lastPeriodDate = null;
-        for (int i = history.size() - 1; i >= 0; i--) {
-            DayInput d = history.get(i);
-            if (d.periodStartDate != null && !d.periodStartDate.isEmpty()) {
-                try {
-                    lastPeriodDate = LocalDate.parse(d.periodStartDate);
-                    break;
-                } catch (Exception ignored) {
-                }
-            } else if ("Period".equalsIgnoreCase(d.cycleFlow)) {
-                lastPeriodDate = d.date;
-                break;
-            }
-        }
+        // 1. Latest period start and, from her own cycle length, the expected next one
+        CycleInsights.Result cycle = CycleInsights.compute(history);
+        LocalDate lastPeriodDate = cycle.lastPeriodStart;
 
         DateTimeFormatter dateFmt = DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.ENGLISH);
 
         if (lastPeriodDate == null) {
-            tvValue.setText("Cycle Data");
-            tvBaseline.setText("Not enough data collected yet");
+            tvValue.setText(R.string.settings_value_missing);
+            tvBaseline.setText(R.string.cycle_card_no_data_value);
+            addDetailText(card, getString(R.string.cycle_card_no_data));
         } else {
             long daysAgo = java.time.temporal.ChronoUnit.DAYS.between(lastPeriodDate, LocalDate.now());
-            LocalDate predictedNext = lastPeriodDate.plusDays(28);
+            LocalDate predictedNext = cycle.expectedNextPeriod();
 
-            String text1 = "Last period started " + daysAgo + " days ago (" + lastPeriodDate.format(dateFmt) + ")";
-            String text2 = "Predicted start of next period: " + predictedNext.format(dateFmt);
-
-            tvValue.setText(daysAgo + " days ago");
-            tvBaseline.setText(text1 + "\n" + text2);
+            tvValue.setText(getResources().getQuantityString(R.plurals.cycle_days_ago, (int) daysAgo, (int) daysAgo));
+            tvBaseline.setText(R.string.cycle_card_since_start);
+            addDetailText(card, getString(R.string.cycle_card_last_and_next,
+                    lastPeriodDate.format(dateFmt), predictedNext.format(dateFmt)));
         }
 
         // 2. Setup Time Range Filter Chips: "30 Days", "6 Months", "1 Year"
@@ -266,9 +257,9 @@ public class AthleteStatisticsFragment extends Fragment {
         group.setSingleSelection(true);
         group.setSelectionRequired(true);
 
-        Chip chip30Days = selectorChip("30 Days");
-        Chip chip6Months = selectorChip("6 Months");
-        Chip chip1Year = selectorChip("1 Year");
+        Chip chip30Days = selectorChip(getString(R.string.range_30_days));
+        Chip chip6Months = selectorChip(getString(R.string.range_6_months));
+        Chip chip1Year = selectorChip(getString(R.string.range_1_year));
 
         group.addView(chip30Days);
         group.addView(chip6Months);
@@ -325,13 +316,94 @@ public class AthleteStatisticsFragment extends Fragment {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = Math.round(6 * getResources().getDisplayMetrics().density);
-        content.addView(scroll, 2, params);
+        content.addView(scroll, content.indexOfChild(chart), params);
 
         chip30Days.setChecked(true);
         updatePainChart.run();
 
-        tvHint.setText("Physical pain & cramps inputs (0-6) over selected time range.");
+        tvHint.setText(R.string.cycle_card_hint);
         layoutStatCards.addView(card);
+    }
+
+    /** How recovery, stress and vitals differ between her cycle phases (private, on the device). */
+    private void addCyclePhaseCard(List<DayInput> history) {
+        CycleInsights.Result cycle = CycleInsights.compute(history);
+        View card = LayoutInflater.from(requireContext()).inflate(R.layout.item_stat_card, layoutStatCards, false);
+        ((TextView) card.findViewById(R.id.tvStatTitle)).setText(R.string.cycle_phase_card_title);
+        TextView tvValue = card.findViewById(R.id.tvStatValue);
+        TextView tvBaseline = card.findViewById(R.id.tvStatBaseline);
+        TextView tvChip = card.findViewById(R.id.tvStatChip);
+        TextView tvHint = card.findViewById(R.id.tvStatHint);
+        card.findViewById(R.id.chartStat).setVisibility(View.GONE);
+
+        tvChip.setText(R.string.cycle_phase_card_chip);
+        tvValue.setText(cycle.currentPhase == null
+                ? getString(R.string.settings_value_missing) : cycle.currentPhase.label);
+        tvBaseline.setText(cycle.currentPhase == null
+                ? R.string.cycle_phase_unknown : R.string.cycle_phase_current);
+
+        List<String> lines = new ArrayList<>();
+        CycleInsights.Means all = cycle.overall;
+        // A comparison with the overall average only makes sense with at least two phases
+        int phasesWithData = 0;
+        for (CycleInsights.Means m : cycle.byPhase.values()) {
+            if (m.days >= CycleInsights.MIN_DAYS) phasesWithData++;
+        }
+        boolean compare = phasesWithData >= 2;
+        for (CycleInsights.Phase phase : CycleInsights.Phase.values()) {
+            CycleInsights.Means m = cycle.byPhase.get(phase);
+            if (m == null || m.days < CycleInsights.MIN_DAYS) {
+                lines.add(getString(R.string.cycle_phase_line_no_data, phase.label));
+                continue;
+            }
+            List<String> parts = new ArrayList<>();
+            if (m.recovery != null && all.recovery != null) {
+                parts.add(withDelta(getString(R.string.cycle_phase_recovery, m.recovery), compare, signed(m.recovery - all.recovery, "%.1f")));
+            }
+            if (m.stress != null && all.stress != null) {
+                parts.add(withDelta(getString(R.string.cycle_phase_stress, m.stress), compare, signed(m.stress - all.stress, "%.1f")));
+            }
+            if (m.hrv != null && all.hrv != null && all.hrv > 0) {
+                parts.add(withDelta(getString(R.string.cycle_phase_hrv, m.hrv), compare, signed((m.hrv / all.hrv - 1) * 100, "%.0f") + " %"));
+            }
+            if (m.restingHr != null && all.restingHr != null) {
+                parts.add(withDelta(getString(R.string.cycle_phase_rhr, m.restingHr), compare, signed(m.restingHr - all.restingHr, "%.0f")));
+            }
+            if (compare && m.sleepMinutes != null && all.sleepMinutes != null) {
+                parts.add(getString(R.string.cycle_phase_sleep, signed(m.sleepMinutes - all.sleepMinutes, "%.0f")));
+            }
+            String values = parts.isEmpty() ? getString(R.string.cycle_phase_no_values) : TextUtils.join(" · ", parts);
+            lines.add(getResources().getQuantityString(R.plurals.cycle_phase_line, m.days, phase.label, m.days, values));
+        }
+        addDetailText(card, TextUtils.join("\n\n", lines));
+        tvHint.setText(R.string.cycle_phase_card_hint);
+        layoutStatCards.addView(card);
+    }
+
+    /** Full-width text below the value row, for details that do not fit next to the number. */
+    private void addDetailText(View card, CharSequence text) {
+        LinearLayout content = (LinearLayout) ((ViewGroup) card).getChildAt(0);
+        View valueRow = (View) card.findViewById(R.id.tvStatValue).getParent();
+        TextView detail = new TextView(requireContext());
+        detail.setText(text);
+        detail.setTextSize(13);
+        detail.setTextColor(requireContext().getColor(R.color.text_dark));
+        detail.setLineSpacing(0, 1.1f);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = Math.round(6 * getResources().getDisplayMetrics().density);
+        content.addView(detail, content.indexOfChild(valueRow) + 1, params);
+    }
+
+    private static String withDelta(String value, boolean compare, String delta) {
+        return compare ? value + " (" + delta + ")" : value;
+    }
+
+    /** "+0.4" / "−0.6" with a real minus sign; "±0" if it rounds to zero. */
+    private static String signed(double value, String format) {
+        String abs = String.format(Locale.US, format, Math.abs(value));
+        if (Double.parseDouble(abs) == 0) return "±" + abs;
+        return (value > 0 ? "+" : "\u2212") + abs;
     }
 
     /** Trend plot: the recovery and stress averages and every single item over the last 4 weeks. */

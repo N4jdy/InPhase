@@ -2,6 +2,8 @@ package at.mci.inphase;
 
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
@@ -34,6 +36,7 @@ import java.util.Map;
 import java.util.Set;
 
 import at.mci.inphase.ui.ScaleRows;
+import at.mci.inphase.ui.ToggleStyle;
 import at.mci.inphase.health.DailyStatusSync;
 import at.mci.inphase.health.HealthConnectManager;
 import at.mci.inphase.health.WearableDay;
@@ -53,13 +56,29 @@ import at.mci.inphase.model.DailyReadiness;
 public class DailyReadinessActivity extends AppCompatActivity {
 
     private final Map<KebItem, MaterialButtonToggleGroup> srssGroups = new EnumMap<>(KebItem.class);
-    private EditText etRestingHR, etSleepHours;
-    private TextInputLayout tilRestingHR, tilSleepHours;
+    private EditText etRestingHR, etSleepHours, etHrv;
+    private TextInputLayout tilRestingHR, tilSleepHours, tilHrv;
     private TextView tvWearableStatus;
     private Button btnConnectWearable;
+    private Button btnResyncWearable;
     private Spinner spCyclePhase;
+    private MaterialButtonToggleGroup tgAvailability;
+    private MaterialButtonToggleGroup tgCycleFlow;
+    private TextView tvPeriodDateInfo;
+    private MaterialButtonToggleGroup tgPhysicalPain;
+    /** Start of a period that was already running yesterday; null if none. */
+    @Nullable
+    private String ongoingPeriodStart;
+    private boolean saveFinished;
     private Button btnSubmitCheckin;
     private ProgressBar pbCheckin;
+
+    private static final int MIN_RESTING_HR = 25;
+    private static final int MAX_RESTING_HR = 150;
+    private static final int MAX_SLEEP_HOURS = 16;
+    private static final int MIN_HRV_MS = 5;
+    private static final int MAX_HRV_MS = 250;
+    private static final long OFFLINE_TIMEOUT_MS = 6000;
 
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
@@ -68,6 +87,7 @@ public class DailyReadinessActivity extends AppCompatActivity {
     private ActivityResultLauncher<Set<String>> wearablePermissionLauncher;
     private boolean restingHrSynced;
     private boolean sleepSynced;
+    private boolean hrvSynced;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -92,35 +112,123 @@ public class DailyReadinessActivity extends AppCompatActivity {
         etSleepHours = findViewById(R.id.etSleepHours);
         tilRestingHR = findViewById(R.id.tilRestingHR);
         tilSleepHours = findViewById(R.id.tilSleepHours);
+        etHrv = findViewById(R.id.etHrv);
+        tilHrv = findViewById(R.id.tilHrv);
         tvWearableStatus = findViewById(R.id.tvWearableStatus);
         btnConnectWearable = findViewById(R.id.btnConnectWearable);
+        btnResyncWearable = findViewById(R.id.btnResyncWearable);
+        // Reads Health Connect again, e.g. when the watch app has synced after opening the check-in
+        btnResyncWearable.setOnClickListener(v -> syncWearableData());
         spCyclePhase = findViewById(R.id.spCyclePhase);
+        tgCycleFlow = findViewById(R.id.tgCycleFlow);
+        tvPeriodDateInfo = findViewById(R.id.tvPeriodDateInfo);
+        tgPhysicalPain = findViewById(R.id.tgPhysicalPain);
         btnSubmitCheckin = findViewById(R.id.btnSubmitCheckin);
         pbCheckin = findViewById(R.id.pbCheckin);
 
         setupCycleSpinner();
+        setupCycleFlow();
+        setupPhysicalPain();
 
         healthConnect = new HealthConnectManager(this);
         wearablePermissionLauncher = registerForActivityResult(
                 HealthConnectManager.permissionContract(),
                 granted -> syncWearableData());
         btnConnectWearable.setOnClickListener(
-                v -> wearablePermissionLauncher.launch(HealthConnectManager.READ_PERMISSIONS));
+                v -> wearablePermissionLauncher.launch(HealthConnectManager.REQUESTED_PERMISSIONS));
 
         btnSubmitCheckin.setOnClickListener(v -> submitDailyCheckin());
         loadTodaysCheckin();
+        loadYesterdaysPeriod();
+    }
+
+    // ---------------------------------------------------------------- Cycle & pain
+
+    private void setupCycleFlow() {
+        for (int i = 0; i < tgCycleFlow.getChildCount(); i++) {
+            View child = tgCycleFlow.getChildAt(i);
+            if (child instanceof MaterialButton) ToggleStyle.apply((MaterialButton) child);
+        }
+        tgCycleFlow.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            updatePeriodInfo();
+            if (isChecked && checkedId == R.id.btnFlowPeriod) selectCyclePhase("Menstruation");
+        });
+    }
+
+    private void setupPhysicalPain() {
+        int dp = Math.round(getResources().getDisplayMetrics().density);
+        for (int value = 0; value <= 6; value++) {
+            MaterialButton button = new MaterialButton(this);
+            button.setId(View.generateViewId());
+            ToggleStyle.apply(button);
+            button.setText(String.valueOf(value));
+            button.setTag(value);
+            button.setMinWidth(0);
+            button.setMinimumWidth(0);
+            button.setPadding(0, 0, 0, 0);
+            button.setContentDescription(getString(R.string.checkin_pain_value_description, value));
+            tgPhysicalPain.addView(button, new LinearLayout.LayoutParams(0, 48 * dp, 1f));
+        }
+    }
+
+    /** Yesterday's check-in tells whether today's bleeding continues a period or starts a new one. */
+    private void loadYesterdaysPeriod() {
+        if (mAuth.getCurrentUser() == null) return;
+        String docId = mAuth.getCurrentUser().getUid() + "_" + LocalDate.now().minusDays(1);
+        db.collection("readiness").document(docId).get().addOnSuccessListener(doc -> {
+            if (isFinishing() || isDestroyed() || !doc.exists()) return;
+            if ("Period".equalsIgnoreCase(doc.getString("cycleFlow"))) {
+                String start = doc.getString("periodStartDate");
+                ongoingPeriodStart = start != null ? start : String.valueOf(LocalDate.now().minusDays(1));
+                updatePeriodInfo();
+            }
+        });
+    }
+
+    /** The day the current period started: carried over from yesterday or today. */
+    private String periodStartDate() {
+        return ongoingPeriodStart != null ? ongoingPeriodStart : LocalDate.now().toString();
+    }
+
+    private void updatePeriodInfo() {
+        int checked = tgCycleFlow.getCheckedButtonId();
+        if (checked == R.id.btnFlowPeriod) {
+            tvPeriodDateInfo.setText(getString(R.string.checkin_period_since, periodStartDate()));
+            tvPeriodDateInfo.setVisibility(View.VISIBLE);
+        } else if (checked == R.id.btnFlowSpotting) {
+            tvPeriodDateInfo.setText(R.string.checkin_spotting_recorded);
+            tvPeriodDateInfo.setVisibility(View.VISIBLE);
+        } else {
+            tvPeriodDateInfo.setVisibility(View.GONE);
+        }
+    }
+
+    private void selectCyclePhase(String phase) {
+        for (int i = 0; i < spCyclePhase.getCount(); i++) {
+            if (phase.equals(spCyclePhase.getItemAtPosition(i))) {
+                spCyclePhase.setSelection(i);
+                return;
+            }
+        }
     }
 
     /** One row per SRSS item: label plus a 0-6 toggle group. */
     /** Recovery items first, then stress items, each block with its instruction (as on the KEB form). */
     private void buildSrssItems(LinearLayout container) {
         String[] examples = getResources().getStringArray(R.array.srss_examples);
+        ScaleRows.addHeading(container, getString(R.string.availability_section), true);
+        tgAvailability = ScaleRows.addChoices(container, new CharSequence[]{
+                getString(R.string.availability_available),
+                getString(R.string.availability_sick),
+                getString(R.string.availability_injured)},
+                new Object[]{"available", "sick", "injured"}, 0);
+        ScaleRows.addNote(container, getString(R.string.availability_note));
         Boolean section = null;
         for (KebItem item : KebItem.values()) {
             if (section == null || section != item.isRecovery) {
                 section = item.isRecovery;
                 ScaleRows.addHeading(container, getString(item.isRecovery
-                        ? R.string.srss_recovery_section : R.string.srss_stress_section), item.ordinal() == 0);
+                        ? R.string.srss_recovery_section : R.string.srss_stress_section), false);
                 ScaleRows.addNote(container, getString(item.isRecovery
                         ? R.string.srss_recovery_instruction : R.string.srss_stress_instruction));
             }
@@ -144,10 +252,33 @@ public class DailyReadinessActivity extends AppCompatActivity {
                 }
             }
             String phase = doc.getString("menstrualCyclePhase");
-            if (phase != null) {
-                for (int i = 0; i < spCyclePhase.getCount(); i++) {
-                    if (phase.equals(spCyclePhase.getItemAtPosition(i))) spCyclePhase.setSelection(i);
-                }
+            if (phase != null) selectCyclePhase(phase);
+            String availability = doc.getString("availability");
+            if (availability != null) ScaleRows.checkTag(tgAvailability, availability);
+
+            String flow = doc.getString("cycleFlow");
+            if ("Period".equalsIgnoreCase(flow)) tgCycleFlow.check(R.id.btnFlowPeriod);
+            else if ("Spotting".equalsIgnoreCase(flow)) tgCycleFlow.check(R.id.btnFlowSpotting);
+            else if ("None".equalsIgnoreCase(flow)) tgCycleFlow.check(R.id.btnFlowNone);
+            String start = doc.getString("periodStartDate");
+            if (start != null && !start.equals(LocalDate.now().toString())) ongoingPeriodStart = start;
+            updatePeriodInfo();
+
+            Long pain = doc.getLong("physicalPain");
+            if (pain != null) ScaleRows.select(tgPhysicalPain, pain.intValue());
+
+            // Values typed in by hand earlier: keep them, unless the wearable fills the field
+            Long rhr = doc.getLong("restingHeartRate");
+            if (rhr != null && rhr > 0 && etRestingHR.isEnabled() && TextUtils.isEmpty(etRestingHR.getText())) {
+                etRestingHR.setText(String.valueOf(rhr));
+            }
+            Double hrv = doc.getDouble("hrvRmssd");
+            if (hrv != null && hrv > 0 && etHrv.isEnabled() && TextUtils.isEmpty(etHrv.getText())) {
+                etHrv.setText(String.valueOf(Math.round(hrv)));
+            }
+            Double sleep = doc.getDouble("sleepDurationHours");
+            if (sleep != null && sleep > 0 && etSleepHours.isEnabled() && TextUtils.isEmpty(etSleepHours.getText())) {
+                etSleepHours.setText(String.format(Locale.US, "%.1f", sleep));
             }
         });
     }
@@ -196,9 +327,12 @@ public class DailyReadinessActivity extends AppCompatActivity {
                 return;
             }
             btnConnectWearable.setVisibility(View.GONE);
+            btnResyncWearable.setVisibility(View.VISIBLE);
+            btnResyncWearable.setEnabled(false);
             tvWearableStatus.setText(R.string.checkin_vitals_loading);
             healthConnect.readDays(1).whenComplete((days, readError) -> runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
+                btnResyncWearable.setEnabled(true);
                 if (readError != null || days == null || days.isEmpty()) {
                     tvWearableStatus.setText(R.string.checkin_vitals_error);
                     return;
@@ -217,7 +351,11 @@ public class DailyReadinessActivity extends AppCompatActivity {
         sleepSynced = setSyncedValue(tilSleepHours, etSleepHours, sleepSynced,
                 sleepMinutes == null ? null : String.format(Locale.US, "%.1f", sleepMinutes / 60.0));
 
-        if (!restingHrSynced && !sleepSynced) {
+        Double hrv = today.getHrvRmssd();
+        hrvSynced = setSyncedValue(tilHrv, etHrv, hrvSynced,
+                hrv == null ? null : String.valueOf(Math.round(hrv)));
+
+        if (!restingHrSynced && !sleepSynced && !hrvSynced) {
             tvWearableStatus.setText(R.string.checkin_vitals_no_data);
             return;
         }
@@ -267,6 +405,41 @@ public class DailyReadinessActivity extends AppCompatActivity {
             srss.put(e.getKey().name(), value);
         }
 
+        tilRestingHR.setError(null);
+        tilSleepHours.setError(null);
+        tilHrv.setError(null);
+        Integer restingHr = null;
+        String hrStr = etRestingHR.getText().toString().trim();
+        if (!TextUtils.isEmpty(hrStr)) {
+            restingHr = parseInt(hrStr);
+            if (restingHr == null || restingHr < MIN_RESTING_HR || restingHr > MAX_RESTING_HR) {
+                tilRestingHR.setError(getString(R.string.checkin_rhr_range, MIN_RESTING_HR, MAX_RESTING_HR));
+                etRestingHR.requestFocus();
+                return;
+            }
+        }
+        Double sleepHours = null;
+        String sleepHoursStr = etSleepHours.getText().toString().trim().replace(',', '.');
+        if (!TextUtils.isEmpty(sleepHoursStr)) {
+            sleepHours = parseDouble(sleepHoursStr);
+            if (sleepHours == null || sleepHours < 0 || sleepHours > MAX_SLEEP_HOURS) {
+                tilSleepHours.setError(getString(R.string.checkin_sleep_range, MAX_SLEEP_HOURS));
+                etSleepHours.requestFocus();
+                return;
+            }
+        }
+
+        Integer hrvMs = null;
+        String hrvStr = etHrv.getText().toString().trim();
+        if (!TextUtils.isEmpty(hrvStr)) {
+            hrvMs = parseInt(hrvStr);
+            if (hrvMs == null || hrvMs < MIN_HRV_MS || hrvMs > MAX_HRV_MS) {
+                tilHrv.setError(getString(R.string.checkin_hrv_range, MIN_HRV_MS, MAX_HRV_MS));
+                etHrv.requestFocus();
+                return;
+            }
+        }
+
         pbCheckin.setVisibility(View.VISIBLE);
         btnSubmitCheckin.setEnabled(false);
 
@@ -282,27 +455,21 @@ public class DailyReadinessActivity extends AppCompatActivity {
         entry.setSrss(srss);
 
         boolean hasManualVitals = false;
-        String hrStr = etRestingHR.getText().toString().trim();
-        if (!TextUtils.isEmpty(hrStr)) {
-            try {
-                entry.setRestingHeartRate(Integer.parseInt(hrStr));
-                hasManualVitals |= !restingHrSynced;
-            } catch (NumberFormatException ignored) {
-                // Invalid manual input: leave the value empty
-            }
+        if (restingHr != null) {
+            entry.setRestingHeartRate(restingHr);
+            hasManualVitals |= !restingHrSynced;
+        }
+        if (sleepHours != null) {
+            entry.setSleepDurationHours(sleepHours);
+            hasManualVitals |= !sleepSynced;
         }
 
-        String sleepHoursStr = etSleepHours.getText().toString().trim().replace(',', '.');
-        if (!TextUtils.isEmpty(sleepHoursStr)) {
-            try {
-                entry.setSleepDurationHours(Double.parseDouble(sleepHoursStr));
-                hasManualVitals |= !sleepSynced;
-            } catch (NumberFormatException ignored) {
-                // Invalid manual input: leave the value empty
-            }
+        if (hrvMs != null) {
+            entry.setHrvRmssd(hrvMs.doubleValue());
+            hasManualVitals |= !hrvSynced;
         }
 
-        boolean hasSyncedVitals = restingHrSynced || sleepSynced;
+        boolean hasSyncedVitals = restingHrSynced || sleepSynced || hrvSynced;
         if (hasSyncedVitals && hasManualVitals) {
             entry.setVitalsSource(DailyReadiness.VITALS_MIXED);
         } else if (hasSyncedVitals) {
@@ -315,20 +482,60 @@ public class DailyReadinessActivity extends AppCompatActivity {
         if (!"Please select".equals(phase)) {
             entry.setMenstrualCyclePhase(phase);
         }
+        int flowId = tgCycleFlow.getCheckedButtonId();
+        if (flowId == R.id.btnFlowPeriod) {
+            entry.setCycleFlow("Period");
+            entry.setPeriodStartDate(periodStartDate());
+        } else if (flowId == R.id.btnFlowSpotting) {
+            entry.setCycleFlow("Spotting");
+        } else if (flowId == R.id.btnFlowNone) {
+            entry.setCycleFlow("None");
+        }
+        entry.setPhysicalPain(ScaleRows.selected(tgPhysicalPain));
+        Object availability = ScaleRows.checkedTag(tgAvailability);
+        entry.setAvailability(availability == null ? "available" : availability.toString());
         entry.setCycleDataPrivate(true); // check-ins are never readable by the coach
 
+        saveFinished = false;
         db.collection("readiness").document(readinessDocId).set(entry)
-                .addOnSuccessListener(aVoid -> {
-                    pbCheckin.setVisibility(View.GONE);
-                    Toast.makeText(this, "Check-in saved!", Toast.LENGTH_LONG).show();
-                    // New answers: update today's status for the coach
-                    DailyStatusSync.refreshToday(getApplicationContext());
-                    finish();
-                })
+                .addOnSuccessListener(aVoid -> onCheckinSaved(R.string.checkin_saved))
                 .addOnFailureListener(e -> {
+                    if (saveFinished || isFinishing()) return;
+                    saveFinished = true;
                     pbCheckin.setVisibility(View.GONE);
                     btnSubmitCheckin.setEnabled(true);
-                    Toast.makeText(this, "Could not save: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, getString(R.string.checkin_save_failed, e.getMessage()), Toast.LENGTH_LONG).show();
                 });
+        // Offline the server never confirms, but Firestore keeps the entry and uploads it later
+        new Handler(Looper.getMainLooper()).postDelayed(
+                () -> onCheckinSaved(R.string.checkin_saved_offline), OFFLINE_TIMEOUT_MS);
+    }
+
+    private void onCheckinSaved(int message) {
+        if (saveFinished || isFinishing() || isDestroyed()) return;
+        saveFinished = true;
+        pbCheckin.setVisibility(View.GONE);
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        // New answers: update today's status for the coach
+        DailyStatusSync.refreshToday(getApplicationContext());
+        finish();
+    }
+
+    @Nullable
+    private static Integer parseInt(String text) {
+        try {
+            return Integer.parseInt(text);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    @Nullable
+    private static Double parseDouble(String text) {
+        try {
+            return Double.parseDouble(text);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 }

@@ -67,7 +67,8 @@ service cloud.firestore {
       // Role, team and join code are fixed after sign-up
       allow update: if signedIn() && uid() == userId
         && onlyChanges(['name', 'birthDate', 'height', 'weight']);
-      allow delete: if false;
+      // Athletes may delete their account (GDPR); a coach would leave the team without a coach
+      allow delete: if signedIn() && uid() == userId && resource.data.role == 'Athlete';
     }
 
     // ---------------------------------------------------------------- Teams
@@ -124,7 +125,8 @@ service cloud.firestore {
         && request.resource.data.userID == uid()
         && request.resource.data.teamID == me().teamID
         && docId == uid() + '_' + request.resource.data.date;
-      allow delete: if false;
+      // Only for account deletion: the athlete removes her own days
+      allow delete: if signedIn() && resource.data.userID == uid();
     }
 
     // Session RPE ratings. The coach sees them (RPE feedback per training). Id: {sessionID}_{userID}
@@ -138,7 +140,8 @@ service cloud.firestore {
         && request.resource.data.userID == uid()
         && request.resource.data.teamID == me().teamID
         && docId == request.resource.data.sessionID + '_' + uid();
-      allow delete: if false;
+      // Only for account deletion: the athlete removes her own ratings
+      allow delete: if signedIn() && resource.data.userID == uid();
     }
 
     // What the athlete shares with the coach, per domain

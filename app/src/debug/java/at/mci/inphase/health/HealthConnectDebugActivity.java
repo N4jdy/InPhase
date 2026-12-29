@@ -20,7 +20,7 @@ import at.mci.inphase.R;
 /**
  * Debug builds only, with its own app icon "InPhase HC Test".
  * For trying out Health Connect without touching anyone else's screens:
- * request permissions, write test data, read the last 30 days.
+ * request permissions, write and delete test data, read the last 30 days.
  */
 public class HealthConnectDebugActivity extends AppCompatActivity {
 
@@ -49,6 +49,7 @@ public class HealthConnectDebugActivity extends AppCompatActivity {
 
         btnPermissions.setOnClickListener(v -> permissionLauncher.launch(allPermissions()));
         btnSeed.setOnClickListener(v -> seedTestData());
+        findViewById(R.id.btnHcDelete).setOnClickListener(v -> confirmDeleteTestData());
         btnRead.setOnClickListener(v -> readDays());
         // Opens the check-in without logging in, to see the synced wearable values
         findViewById(R.id.btnHcCheckin).setOnClickListener(
@@ -114,6 +115,31 @@ public class HealthConnectDebugActivity extends AppCompatActivity {
                 return;
             }
             tvOutput.setText(count + " records written. Now tap \"Read\".");
+        }));
+    }
+
+    private void confirmDeleteTestData() {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("Delete test data?")
+                .setMessage("Removes all resting heart rate, HRV and sleep values that InPhase wrote "
+                        + "into Health Connect. Data from your watch apps stays untouched.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete", (dialog, which) -> deleteTestData())
+                .show();
+    }
+
+    private void deleteTestData() {
+        tvOutput.setText("Deleting test data …");
+        HealthConnectTestData.delete(this).whenComplete((count, error) -> runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (error != null) {
+                tvOutput.setText("Could not delete: " + error.getMessage()
+                        + "\n\nAre the write permissions granted? (Button 1)");
+                return;
+            }
+            tvOutput.setText(count == 0
+                    ? "No test data found. Nothing was deleted."
+                    : count + " test records deleted. Tap \"Read\" to check.");
         }));
     }
 

@@ -63,6 +63,7 @@ public class TrainingDetailActivity extends AppCompatActivity {
     private TextView tvDetailNotes;
     private TextView tvDetailStatus;
     private TextView tvNoRatings;
+    private TextView tvRpeComparison;
 
     private MaterialButton btnEditSession;
 
@@ -87,6 +88,7 @@ public class TrainingDetailActivity extends AppCompatActivity {
         tvDetailStatus = findViewById(R.id.tvDetailStatus);
 
         tvNoRatings = findViewById(R.id.tvNoRatings);
+        tvRpeComparison = findViewById(R.id.tvRpeComparison);
         btnEditSession = findViewById(R.id.btnEditSession);
         btnCancelSession = findViewById(R.id.btnCancelSession);
 
@@ -141,6 +143,7 @@ public class TrainingDetailActivity extends AppCompatActivity {
         tvDetailStatus.setText("");
 
         tvNoRatings.setVisibility(View.GONE);
+        tvRpeComparison.setVisibility(View.GONE);
 
         workloadItemList.clear();
         workloadAdapter.notifyDataSetChanged();
@@ -469,6 +472,7 @@ public class TrainingDetailActivity extends AppCompatActivity {
                                 workloadAdapter.notifyDataSetChanged();
 
                                 tvNoRatings.setVisibility(View.GONE);
+                                showRpeComparison(session);
                             })
                             .addOnFailureListener(e -> {
 
@@ -483,6 +487,31 @@ public class TrainingDetailActivity extends AppCompatActivity {
 
                     showRatingsError();
                 });
+    }
+
+    /** Planned intensity vs. what the athletes felt (only with ratings and a target RPE). */
+    private void showRpeComparison(TrainingSession session) {
+        if (workloadItemList.isEmpty()) {
+            tvRpeComparison.setVisibility(View.GONE);
+            return;
+        }
+        double sum = 0;
+        for (WorkloadItem item : workloadItemList) sum += item.getWorkload().getRpeScore();
+        double average = sum / workloadItemList.size();
+        int count = workloadItemList.size();
+
+        String text;
+        if (session.getPlannedRpe() <= 0) {
+            text = getResources().getQuantityString(R.plurals.rpe_average_only, count, average, count);
+        } else {
+            double diff = average - session.getPlannedRpe();
+            int verdict = Math.abs(diff) < 1.0 ? R.string.rpe_as_planned
+                    : diff > 0 ? R.string.rpe_harder_than_planned : R.string.rpe_easier_than_planned;
+            text = getResources().getQuantityString(R.plurals.rpe_planned_vs_perceived, count,
+                    session.getPlannedRpe(), average, count, getString(verdict));
+        }
+        tvRpeComparison.setText(text);
+        tvRpeComparison.setVisibility(View.VISIBLE);
     }
 
     private void showRatingsError() {

@@ -2,6 +2,7 @@ package at.mci.inphase.health;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 
 import androidx.annotation.Nullable;
 
@@ -32,11 +33,14 @@ public final class AthleteMockData {
 
     public static boolean isMockAccount(@Nullable String email) {
         if (email == null) return false;
-        String trimmed = email.trim().toLowerCase();
-        return trimmed.equals(DEMO_EMAIL) || trimmed.equals(MOCK_EMAIL) || trimmed.contains("mock") || trimmed.contains("demo");
+        String trimmed = email.trim().toLowerCase(java.util.Locale.ROOT);
+        return trimmed.equals(DEMO_EMAIL) || trimmed.equals(MOCK_EMAIL);
     }
 
+    /** The developer switch only works in debug builds, never for real users of a release. */
     public static boolean isExplicitlyEnabled(Context context) {
+        boolean debuggable = (context.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        if (!debuggable) return false;
         SharedPreferences prefs = context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         return prefs.getBoolean(KEY_MOCK_ENABLED, false);
     }
@@ -46,27 +50,25 @@ public final class AthleteMockData {
         prefs.edit().putBoolean(KEY_MOCK_ENABLED, enabled).apply();
     }
 
+    /** Mock data only for the two demo accounts or with the developer switch of a debug build. */
+    public static boolean isActive(Context context, @Nullable String userEmail) {
+        return isMockAccount(userEmail) || isExplicitlyEnabled(context);
+    }
+
     /**
-     * Determines whether mock data should be applied and fills missing fields in history.
+     * True if mock values would be mixed into a real athlete's data (developer switch). Such a
+     * status must never be sent to the coach.
+     */
+    public static boolean isFakeForRealAccount(Context context, @Nullable String userEmail) {
+        return !isMockAccount(userEmail) && isExplicitlyEnabled(context);
+    }
+
+    /**
+     * Fills missing fields in history with mock values, but only if mock data is active
+     * ({@link #isActive}). Real athletes without data simply see empty charts.
      */
     public static List<DayInput> populateIfMockActive(Context context, @Nullable String userEmail, List<DayInput> realHistory, int days) {
-        boolean active = isMockAccount(userEmail) || isExplicitlyEnabled(context);
-
-        // Fallback: if real history is empty/missing, activate mock data so demo never shows blank screens
-        if (!active) {
-            boolean hasAnyRealData = false;
-            if (realHistory != null) {
-                for (DayInput d : realHistory) {
-                    if (d.hasCheckin() || d.restingHr != null || d.load != null) {
-                        hasAnyRealData = true;
-                        break;
-                    }
-                }
-            }
-            if (!hasAnyRealData) {
-                active = true;
-            }
-        }
+        boolean active = isActive(context, userEmail);
 
         if (!active) {
             return realHistory;

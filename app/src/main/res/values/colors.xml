@@ -14,8 +14,9 @@
     <color name="pastel_green_light">#EAF0EA</color>
     <color name="background_light">#F8F9F8</color>
     <color name="text_dark">#212529</color>
-    <color name="text_light_gray">#6C757D</color>
+    <color name="text_light_gray">#495057</color>
     <color name="error_color">#E63946</color>
+    <color name="warning_text">#9A6700</color>
     <!-- Session type colors -->
     <color name="type_team_training">#2D6A4F</color>
     <color name="type_match">#E63946</color>
@@ -37,4 +38,6 @@
     <color name="status_yellow_bg">#FFF5D6</color>
     <color name="status_red_bg">#FBE3E3</color>
     <color name="status_grey_bg">#EEF0F2</color>
+    <color name="help_chip_partly_bg">#FFF3CD</color>
+    <color name="help_chip_no_bg">#F1F3F5</color>
 </resources>

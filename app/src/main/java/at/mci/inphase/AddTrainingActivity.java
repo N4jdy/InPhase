@@ -3,6 +3,8 @@ package at.mci.inphase;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.AdapterView;
@@ -23,6 +25,7 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.firestore.Source;
+import com.google.firebase.firestore.WriteBatch;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 
@@ -41,6 +44,8 @@ public class AddTrainingActivity extends AppCompatActivity {
     public static final String EXTRA_EDIT_SESSION_ID = "editSessionId";
 
     private String editSessionId;
+    private boolean saveFinished;
+    private EditText etPlannedRpe;
     private String editTeamId;
 
     private Spinner spTrainingType, spRecurrence;
@@ -79,6 +84,7 @@ public class AddTrainingActivity extends AppCompatActivity {
         etTrainingNotes = findViewById(R.id.etTrainingNotes);
         btnSaveTraining = findViewById(R.id.btnSaveTraining);
         etPlannedDuration = findViewById(R.id.etPlannedDuration);
+        etPlannedRpe = findViewById(R.id.etPlannedRpe);
         tvPlannedEndTime = findViewById(R.id.tvPlannedEndTime);
 
         setupSpinners();
@@ -215,6 +221,9 @@ public class AddTrainingActivity extends AppCompatActivity {
                                 } else {
                                     etPlannedDuration.setText("");
                                 }
+
+                                etPlannedRpe.setText(session.getPlannedRpe() > 0
+                                        ? String.valueOf(session.getPlannedRpe()) : "");
 
                                 updateDateTimeButtons();
 
@@ -359,10 +368,25 @@ public class AddTrainingActivity extends AppCompatActivity {
             etPlannedDuration.requestFocus();
             return;
         }
+        // Optional target RPE: empty = not set
+        final int plannedRpe;
+        String rpeStr = etPlannedRpe.getText().toString().trim();
+        if (TextUtils.isEmpty(rpeStr)) {
+            plannedRpe = 0;
+        } else {
+            Integer parsedRpe = InputChecks.parseInt(rpeStr, 1, 10);
+            if (parsedRpe == null) {
+                etPlannedRpe.setError(getString(R.string.planned_rpe_error));
+                etPlannedRpe.requestFocus();
+                return;
+            }
+            plannedRpe = parsedRpe;
+        }
+
         // Update an existing session instead of creating a new one
         if (!TextUtils.isEmpty(editSessionId)) {
 
-            saveEditedSession(title, notes, type, plannedDuration);
+            saveEditedSession(title, notes, type, plannedDuration, plannedRpe);
             return;
         }
 
@@ -373,7 +397,13 @@ public class AddTrainingActivity extends AppCompatActivity {
                 Toast.makeText(this, "Please enter the number of repetitions", Toast.LENGTH_SHORT).show();
                 return;
             }
-            count = Math.max(1, Integer.parseInt(countStr));
+            Integer parsedCount = InputChecks.parseInt(countStr, 2, 52);
+            if (parsedCount == null) {
+                etRecurrenceCount.setError(getString(R.string.training_repetitions_range));
+                etRecurrenceCount.requestFocus();
+                return;
+            }
+            count = parsedCount;
         } else {
             count = 1;
         }
@@ -384,6 +414,7 @@ public class AddTrainingActivity extends AppCompatActivity {
         btnSaveTraining.setEnabled(false);
 
         db.collection("users").document(coachId).get().addOnSuccessListener(doc -> {
+            if (isFinishing() || isDestroyed()) return;
             String teamId = doc.getString("teamID");
             if (teamId == null) {
                 Toast.makeText(this, "Team not found", Toast.LENGTH_SHORT).show();
@@ -391,6 +422,8 @@ public class AddTrainingActivity extends AppCompatActivity {
                 return;
             }
 
+            // All sessions of a series in one batch: either all are saved or none
+            WriteBatch batch = db.batch();
             for (int stepIdx = 0; stepIdx < count; stepIdx++) {
                 String sessionId = db.collection("trainings").document().getId();
                 TrainingSession session = new TrainingSession();
@@ -410,27 +443,46 @@ public class AddTrainingActivity extends AppCompatActivity {
                 }
                 session.setDateTime(sessionCal.getTimeInMillis());
                 session.setPlannedDuration(plannedDuration);
+                session.setPlannedRpe(plannedRpe);
 
                 session.setSessionType(type);
                 session.setTitle(title);
                 session.setNotes(notes);
 
-                db.collection("trainings").document(sessionId).set(session);
+                batch.set(db.collection("trainings").document(sessionId), session);
             }
 
-            Toast.makeText(this, "Session(s) saved!", Toast.LENGTH_SHORT).show();
-            finish();
+            saveFinished = false;
+            batch.commit()
+                    .addOnSuccessListener(v -> onSessionsSaved(R.string.sessions_saved))
+                    .addOnFailureListener(e -> {
+                        if (saveFinished || isFinishing() || isDestroyed()) return;
+                        saveFinished = true;
+                        btnSaveTraining.setEnabled(true);
+                        Toast.makeText(this, getString(R.string.sessions_save_failed, e.getMessage()), Toast.LENGTH_LONG).show();
+                    });
+            // Offline the server never confirms; Firestore uploads the batch later
+            new Handler(Looper.getMainLooper()).postDelayed(
+                    () -> onSessionsSaved(R.string.sessions_saved_offline), 6000);
         }).addOnFailureListener(e -> {
             btnSaveTraining.setEnabled(true);
             Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         });
     }
 
+    private void onSessionsSaved(int message) {
+        if (saveFinished || isFinishing() || isDestroyed()) return;
+        saveFinished = true;
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+        finish();
+    }
+
     private void saveEditedSession(
             String title,
             String notes,
             String type,
-            int plannedDuration) {
+            int plannedDuration,
+            int plannedRpe) {
 
         if (mAuth.getCurrentUser() == null ||
                 TextUtils.isEmpty(editTeamId)) {
@@ -516,7 +568,8 @@ public class AddTrainingActivity extends AppCompatActivity {
                                         "notes", notes,
                                         "sessionType", type,
                                         "dateTime", newDateTime,
-                                        "plannedDuration", plannedDuration
+                                        "plannedDuration", plannedDuration,
+                                        "plannedRpe", plannedRpe
                                 );
 
                                 return null;

@@ -90,6 +90,49 @@ public final class ScaleRows {
         return tv;
     }
 
+    /** A row of single-choice buttons, e.g. available / sick / injured. Tags are the values. */
+    public static MaterialButtonToggleGroup addChoices(LinearLayout container, CharSequence[] labels,
+                                                       Object[] values, int checkedIndex) {
+        Context context = container.getContext();
+        int dp = Math.round(context.getResources().getDisplayMetrics().density);
+        MaterialButtonToggleGroup group = new MaterialButtonToggleGroup(context);
+        group.setSingleSelection(true);
+        group.setSelectionRequired(true);
+        for (int i = 0; i < labels.length; i++) {
+            MaterialButton button = new MaterialButton(context);
+            button.setId(View.generateViewId());
+            ToggleStyle.apply(button);
+            button.setText(labels[i]);
+            button.setTag(values[i]);
+            button.setTextSize(13);
+            button.setMinWidth(0);
+            button.setMinimumWidth(0);
+            button.setPadding(2 * dp, 0, 2 * dp, 0);
+            group.addView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            if (i == checkedIndex) group.check(button.getId());
+        }
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = 8 * dp;
+        container.addView(group, params);
+        return group;
+    }
+
+    /** Tag of the checked button, or null. */
+    @Nullable
+    public static Object checkedTag(MaterialButtonToggleGroup group) {
+        int checkedId = group.getCheckedButtonId();
+        return checkedId == View.NO_ID ? null : group.findViewById(checkedId).getTag();
+    }
+
+    /** Checks the button whose tag equals [value], if there is one. */
+    public static void checkTag(MaterialButtonToggleGroup group, Object value) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (value.equals(child.getTag())) group.check(child.getId());
+        }
+    }
+
     /** Green sub-heading, e.g. "Recovery" above the recovery items. */
     public static void addHeading(LinearLayout container, CharSequence text, boolean first) {
         Context context = container.getContext();

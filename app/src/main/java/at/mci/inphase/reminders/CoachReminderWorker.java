@@ -45,7 +45,8 @@ public class CoachReminderWorker extends Worker {
             LocalDate tomorrow = LocalDate.now().plusDays(1);
             for (DocumentSnapshot session : Tasks.await(db.collection("trainings").whereEqualTo("teamID", teamId).get())) {
                 Long start = session.getLong("dateTime");
-                if (start == null) continue;
+                // A cancelled session does not count as planned
+                if (start == null || Boolean.TRUE.equals(session.getBoolean("cancelled"))) continue;
                 LocalDate day = Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()).toLocalDate();
                 if (day.equals(tomorrow)) return Result.success(); // something is planned
             }

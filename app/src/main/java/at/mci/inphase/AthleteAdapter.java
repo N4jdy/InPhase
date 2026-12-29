@@ -66,6 +66,8 @@ public class AthleteAdapter extends RecyclerView.Adapter<AthleteAdapter.ViewHold
 
         if (status == null) {
             holder.tvAthleteStatusSub.setText(R.string.status_checkin_pending);
+        } else if (item.isUnavailable()) {
+            holder.tvAthleteStatusSub.setText(R.string.coach_athlete_unavailable);
         } else if (level == StatusLevel.GREY) {
             holder.tvAthleteStatusSub.setText(item.hasCheckedInToday()
                     ? R.string.coach_status_baseline : R.string.status_checkin_pending);

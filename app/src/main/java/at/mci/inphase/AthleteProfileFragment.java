@@ -98,6 +98,7 @@ public class AthleteProfileFragment extends Fragment {
         btnLogout.setOnClickListener(v -> {
             Reminders.cancelAll(requireContext());
             mAuth.signOut();
+            at.mci.inphase.widget.StatusWidget.clear(requireContext());
             if (getContext() != null) {
                 Toast.makeText(getContext(), "Logged out ✓", Toast.LENGTH_SHORT).show();
             }
@@ -114,6 +115,7 @@ public class AthleteProfileFragment extends Fragment {
         String userId = mAuth.getCurrentUser().getUid();
 
         db.collection("users").document(userId).get().addOnSuccessListener(doc -> {
+            if (!isAdded()) return;
             if (doc.exists()) {
                 String name = doc.getString("name");
                 String email = doc.getString("email");
@@ -215,8 +217,27 @@ public class AthleteProfileFragment extends Fragment {
             return;
         }
 
-        int height = TextUtils.isEmpty(heightStr) ? 0 : Integer.parseInt(heightStr);
-        double weight = TextUtils.isEmpty(weightStr) ? 0.0 : Double.parseDouble(weightStr);
+        // Empty means "not given" (0); otherwise only plausible values
+        int height = 0;
+        if (!TextUtils.isEmpty(heightStr)) {
+            Double parsed = InputChecks.parseNumber(heightStr);
+            if (parsed == null || parsed != Math.rint(parsed) || parsed < 100 || parsed > 250) {
+                etProfileHeight.setError(getString(R.string.profile_height_range));
+                etProfileHeight.requestFocus();
+                return;
+            }
+            height = parsed.intValue();
+        }
+        double weight = 0.0;
+        if (!TextUtils.isEmpty(weightStr)) {
+            Double parsed = InputChecks.parseNumber(weightStr);
+            if (parsed == null || parsed < 25 || parsed > 250) {
+                etProfileWeight.setError(getString(R.string.profile_weight_range));
+                etProfileWeight.requestFocus();
+                return;
+            }
+            weight = parsed;
+        }
 
         btnProfileSave.setEnabled(false);
 

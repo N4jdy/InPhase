@@ -29,13 +29,18 @@ public class DailyReadiness {
 
     private int restingHeartRate;
     private double sleepDurationHours;
+    /** HRV (RMSSD) in ms, typed in by hand when the watch app does not share it; null if not given. */
+    private Double hrvRmssd;
     private String vitalsSource; // VITALS_*, null if no vitals were recorded
+
+    // "available", "sick" or "injured"; the coach only learns "not available"
+    private String availability;
 
     // Cycle data & privacy
     private String menstrualCyclePhase; // "Follicular", "Ovulation", "Luteal", "Menstruation"
     private String cycleFlow; // "None", "Spotting", "Period"
     private String periodStartDate; // "YYYY-MM-DD" if Period is recorded
-    private int physicalPain; // 0..6 scale
+    private Integer physicalPain; // 0..6 scale, null if not answered
     private boolean isCycleDataPrivate; // true = coach does not see the cycle phase!
 
     // Computed result
@@ -81,10 +86,15 @@ public class DailyReadiness {
     public void setRestingHeartRate(int restingHeartRate) { this.restingHeartRate = restingHeartRate; }
 
     public double getSleepDurationHours() { return sleepDurationHours; }
+    public Double getHrvRmssd() { return hrvRmssd; }
+    public void setHrvRmssd(Double hrvRmssd) { this.hrvRmssd = hrvRmssd; }
     public void setSleepDurationHours(double sleepDurationHours) { this.sleepDurationHours = sleepDurationHours; }
 
     public String getVitalsSource() { return vitalsSource; }
     public void setVitalsSource(String vitalsSource) { this.vitalsSource = vitalsSource; }
+
+    public String getAvailability() { return availability; }
+    public void setAvailability(String availability) { this.availability = availability; }
 
     public String getMenstrualCyclePhase() { return menstrualCyclePhase; }
     public void setMenstrualCyclePhase(String menstrualCyclePhase) { this.menstrualCyclePhase = menstrualCyclePhase; }
@@ -95,8 +105,8 @@ public class DailyReadiness {
     public String getPeriodStartDate() { return periodStartDate; }
     public void setPeriodStartDate(String periodStartDate) { this.periodStartDate = periodStartDate; }
 
-    public int getPhysicalPain() { return physicalPain; }
-    public void setPhysicalPain(int physicalPain) { this.physicalPain = physicalPain; }
+    public Integer getPhysicalPain() { return physicalPain; }
+    public void setPhysicalPain(Integer physicalPain) { this.physicalPain = physicalPain; }
 
     public boolean isCycleDataPrivate() { return isCycleDataPrivate; }
     public void setCycleDataPrivate(boolean cycleDataPrivate) { isCycleDataPrivate = cycleDataPrivate; }

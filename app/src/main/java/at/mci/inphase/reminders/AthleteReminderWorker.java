@@ -24,11 +24,12 @@ import java.util.Map;
 import at.mci.inphase.AthleteMainActivity;
 import at.mci.inphase.DailyReadinessActivity;
 import at.mci.inphase.R;
+import at.mci.inphase.model.TrainingSession;
 import at.mci.inphase.model.User;
 
 /**
  * Athlete reminders. KIND_CHECKIN: today's SRSS check-in is missing.
- * KIND_RATING: a session of today has already started and is not rated yet.
+ * KIND_RATING: a session of today is over and not rated yet (cancelled sessions are skipped).
  */
 public class AthleteReminderWorker extends Worker {
 
@@ -83,15 +84,16 @@ public class AthleteReminderWorker extends Worker {
         long now = System.currentTimeMillis();
         List<String> titles = new ArrayList<>();
 
-        for (DocumentSnapshot session : Tasks.await(db.collection("trainings").whereEqualTo("teamID", teamId).get())) {
-            Long start = session.getLong("dateTime");
-            if (start == null || start > now) continue;
-            LocalDate day = Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()).toLocalDate();
+        for (DocumentSnapshot doc : Tasks.await(db.collection("trainings").whereEqualTo("teamID", teamId).get())) {
+            TrainingSession session = doc.toObject(TrainingSession.class);
+            // Only sessions that can be rated now: not cancelled and already over
+            if (session == null || !session.canRateAt(now)) continue;
+            LocalDate day = Instant.ofEpochMilli(session.getDateTime()).atZone(ZoneId.systemDefault()).toLocalDate();
             if (!day.equals(today)) continue;
             DocumentSnapshot rating = Tasks.await(db.collection("workloads")
-                    .document(session.getId() + "_" + userId).get());
+                    .document(doc.getId() + "_" + userId).get());
             if (!rating.exists()) {
-                String title = session.getString("title");
+                String title = session.getTitle();
                 titles.add(title == null ? "" : title);
             }
         }

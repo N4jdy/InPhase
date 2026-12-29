@@ -84,7 +84,7 @@
     <string name="today_label_rhr">Resting HR</string>
     <string name="today_label_hrv">HRV</string>
     <string name="today_label_sleep">Sleep</string>
-    <string name="today_last_night_none">No values for this night. Connect a wearable in Settings or enter them at the check-in.</string>
+    <string name="today_last_night_none">No values for this night. Enter them by hand (in the check-in today, with \"Add\" for earlier days) or tap here for help with your wearable.</string>
     <string name="checkin_done_edit_sub">Done ✓ • Tap to change your answers</string>
     <string name="checkin_done_past_sub">Done ✓</string>
     <string name="checkin_missed_sub">No check-in on this day</string>
@@ -128,7 +128,9 @@
     <string name="privacy_explain_warning">Coach sees only the colour of this area, no values.</string>
     <string name="privacy_explain_private">Coach sees nothing of this area.</string>
     <string name="privacy_always_private">Never shared: your check-in answers, your cycle data and your raw wearable values.</string>
-    <string name="privacy_saved">Saved. Your coach sees the new setting from now on.</string>
+    <string name="privacy_explain_private_load">Coach sees no load status or warnings, only the RPE you give for each session.</string>
+    <string name="privacy_saved">Saved. Stricter settings also apply to earlier days your coach could see.</string>
+    <string name="privacy_load_failed">Your privacy settings could not be loaded. Check your connection and try again.</string>
     <string name="privacy_save_failed">Could not save. Check your connection and try again.</string>
 
     <!-- Coach dashboard -->

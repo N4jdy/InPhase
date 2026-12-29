@@ -202,7 +202,13 @@ public class RateSessionActivity extends AppCompatActivity {
             return;
         }
 
-        int duration = Integer.parseInt(durationStr);
+        Integer parsedDuration = InputChecks.parseInt(durationStr, 1, 600);
+        if (parsedDuration == null) {
+            etDuration.setError(getString(R.string.rating_duration_range));
+            etDuration.requestFocus();
+            return;
+        }
+        int duration = parsedDuration;
         if (mAuth.getCurrentUser() == null) return;
         String userId = mAuth.getCurrentUser().getUid();
 

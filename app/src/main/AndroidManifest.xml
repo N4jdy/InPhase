@@ -10,6 +10,7 @@
     <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE_VARIABILITY" />
     <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
 
     <queries>
         <!-- Health Connect as an app (Android 13 and older) -->
@@ -17,6 +18,7 @@
     </queries>
 
     <application
+        android:name=".InPhaseApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -31,6 +33,8 @@
             android:exported="false" />
 
         <activity android:name=".AthleteMainActivity" android:exported="false" />
+        <activity android:name=".WearableHelpActivity" android:exported="false" />
+        <activity android:name=".VitalsEntryActivity" android:exported="false" />
         <activity android:name=".CoachMainActivity" android:exported="false" />
         <activity android:name=".AddTrainingActivity" android:exported="false" />
         <activity android:name=".RateSessionActivity" android:exported="false" />
@@ -84,6 +88,29 @@
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
             </intent-filter>
         </activity-alias>
+
+        <!-- Home screen widget: today's status and check-in -->
+        <receiver
+            android:name=".widget.StatusWidget"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_status_info" />
+        </receiver>
+
+        <!-- Shares the data export file with other apps (mail, files) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

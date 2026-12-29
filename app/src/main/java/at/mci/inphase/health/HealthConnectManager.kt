@@ -2,10 +2,12 @@ package at.mci.inphase.health
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RestingHeartRateRecord
@@ -42,6 +44,8 @@ class HealthConnectManager(context: Context) {
         const val STATUS_NOT_INSTALLED = 1
         const val STATUS_UPDATE_REQUIRED = 2
 
+        private const val TAG = "HealthConnect"
+
         /** Read permissions InPhase needs for recovery data. */
         @JvmField
         val READ_PERMISSIONS: Set<String> = setOf(
@@ -49,6 +53,43 @@ class HealthConnectManager(context: Context) {
             HealthPermission.getReadPermission(HeartRateVariabilityRmssdRecord::class),
             HealthPermission.getReadPermission(SleepSessionRecord::class),
         )
+
+        /**
+         * Optional: heart rate during the night. Many watch apps (Garmin, COROS, Suunto, Polar)
+         * share heart rate but no resting heart rate; InPhase then estimates it from the night.
+         */
+        @JvmField
+        val HEART_RATE_PERMISSION: String = HealthPermission.getReadPermission(HeartRateRecord::class)
+
+        /** What InPhase asks for: the required values plus heart rate. */
+        @JvmField
+        val REQUESTED_PERMISSIONS: Set<String> = READ_PERMISSIONS + HEART_RATE_PERMISSION
+
+        /** Polar writes the resting heart rate from the user's profile, not a measurement. */
+        private const val POLAR_FLOW = "fi.polar.polarflow"
+
+        /** One heart rate value from one app. */
+        data class HrSample(val app: String, val time: Instant, val bpm: Long)
+
+        /**
+         * Lowest 10-minute average per app; the app with the lowest value wins. Blocks need two
+         * samples, an app needs three blocks. Returns (app, bpm) or null.
+         */
+        @JvmStatic
+        fun lowestBlockAverage(samples: List<HrSample>): Pair<String, Double>? =
+            samples
+                .groupBy { it.app to it.time.toEpochMilli() / BUCKET.toMillis() }
+                .filterValues { it.size >= 2 }
+                .entries
+                .groupBy({ it.key.first }, { block -> block.value.map { it.bpm }.average() })
+                .filterValues { it.size >= 3 }
+                .mapValues { (_, means) -> means.minOrNull()!! }
+                .minByOrNull { it.value }
+                ?.let { it.key to it.value }
+
+        /** Resting heart rate is estimated for this many recent days (one read per night). */
+        private const val ESTIMATE_DAYS = 42L
+        private val BUCKET: Duration = Duration.ofMinutes(10)
 
         /** For registerForActivityResult(...) in an activity. */
         @JvmStatic
@@ -107,8 +148,78 @@ class HealthConnectManager(context: Context) {
         try {
             readDaysInternal(days)
         } catch (e: Throwable) {
+            Log.w(TAG, "Reading Health Connect failed", e)
             emptyList()
         }
+    }
+
+    /** What Health Connect holds per data type, for the troubleshooting screen. */
+    class TypeReport(
+        /** Number of records in the period. */
+        @JvmField val count: Int,
+        /** Source app package -> number of records. */
+        @JvmField val sources: Map<String, Int>,
+        /** Time of the newest record, null if there is none. */
+        @JvmField val latest: Instant?,
+    )
+
+    class Diagnosis(
+        @JvmField val restingHr: TypeReport?,
+        @JvmField val hrv: TypeReport?,
+        @JvmField val sleep: TypeReport?,
+        /** Null if InPhase may not read heart rate. */
+        @JvmField val heartRate: TypeReport?,
+        /** Message of the read error, null if reading worked. */
+        @JvmField val error: String?,
+    )
+
+    /** Counts the records of the last [days] days per type and source app. */
+    fun diagnose(days: Int): CompletableFuture<Diagnosis> = scope.future {
+        try {
+            val end = Instant.now()
+            val start = end.minus(Duration.ofDays(days.toLong()))
+            Diagnosis(
+                report(readAll(RestingHeartRateRecord::class, start, end)) { it.time },
+                report(readAll(HeartRateVariabilityRmssdRecord::class, start, end)) { it.time },
+                report(readAll(SleepSessionRecord::class, start, end)) { it.endTime },
+                if (HEART_RATE_PERMISSION in client.permissionController.getGrantedPermissions()) {
+                    report(readAll(HeartRateRecord::class, start, end)) { it.endTime }
+                } else null,
+                null,
+            )
+        } catch (e: Throwable) {
+            Log.w(TAG, "Health Connect diagnosis failed", e)
+            Diagnosis(null, null, null, null, e.message ?: e.javaClass.simpleName)
+        }
+    }
+
+    /**
+     * Lowest 10-minute average of the heart rate in the given windows, a common estimate of
+     * the resting heart rate. Needs at least three 10-minute blocks with two or more samples.
+     * Returns the source app and the value, or null without enough data.
+     */
+    private suspend fun estimateRestingHr(windows: List<Pair<Instant, Instant>>): Pair<String, Double>? {
+        val samples = mutableListOf<HrSample>()
+        for ((from, to) in windows) {
+            if (!to.isAfter(from)) continue
+            for (record in readAll(HeartRateRecord::class, from, to)) {
+                val app = record.metadata.dataOrigin.packageName
+                for (sample in record.samples) {
+                    if (sample.time.isBefore(from) || sample.time.isAfter(to)) continue
+                    samples += HrSample(app, sample.time, sample.beatsPerMinute)
+                }
+            }
+        }
+        return lowestBlockAverage(samples)
+    }
+
+    private fun countBySource(records: List<Record>): Map<String, Int> =
+        records.groupingBy { it.metadata.dataOrigin.packageName }.eachCount()
+
+    private fun <T : Record> report(records: List<T>, time: (T) -> Instant): TypeReport {
+        val sources = linkedMapOf<String, Int>()
+        records.forEach { r -> sources.merge(r.metadata.dataOrigin.packageName, 1, Int::plus) }
+        return TypeReport(records.size, sources, records.maxOfOrNull(time))
     }
 
     private suspend fun readDaysInternal(days: Int): List<WearableDay> {
@@ -127,18 +238,37 @@ class HealthConnectManager(context: Context) {
         }
 
         // Resting heart rate: mean per day
-        val rhrByDay = mutableMapOf<LocalDate, MutableList<Double>>()
-        for (r in readAll(RestingHeartRateRecord::class, start, end)) {
+        val rhrRecords = readAll(RestingHeartRateRecord::class, start, end)
+        val hrvRecords = readAll(HeartRateVariabilityRmssdRecord::class, start, end)
+        val sleepRecords = readAll(SleepSessionRecord::class, start, end)
+        Log.i(TAG, "Records $start..$end: rhr=${countBySource(rhrRecords)} " +
+            "hrv=${countBySource(hrvRecords)} sleep=${countBySource(sleepRecords)}")
+
+        // Resting heart rate: mean per day. Measured values win over Polar's profile value.
+        val rhrByDay = mutableMapOf<LocalDate, MutableMap<String, MutableList<Double>>>()
+        for (r in rhrRecords) {
             val day = r.time.atZone(zone).toLocalDate()
-            val target = result[day] ?: continue
-            rhrByDay.getOrPut(day) { mutableListOf() }.add(r.beatsPerMinute.toDouble())
-            target.addSource(WearableDay.CATEGORY_RECOVERY, r.metadata.dataOrigin.packageName)
+            if (result[day] == null) continue
+            rhrByDay.getOrPut(day) { mutableMapOf() }
+                .getOrPut(r.metadata.dataOrigin.packageName) { mutableListOf() }
+                .add(r.beatsPerMinute.toDouble())
         }
-        rhrByDay.forEach { (day, values) -> result[day]?.restingHr = values.average() }
+        val profileRhr = mutableMapOf<LocalDate, Pair<String, Double>>()
+        rhrByDay.forEach { (day, byApp) ->
+            val measured = byApp.filterKeys { it != POLAR_FLOW }
+            if (measured.isEmpty()) {
+                byApp[POLAR_FLOW]?.let { profileRhr[day] = POLAR_FLOW to it.average() }
+                return@forEach
+            }
+            result[day]?.let { target ->
+                target.restingHr = measured.values.flatten().average()
+                measured.keys.forEach { target.addSource(WearableDay.CATEGORY_RECOVERY, it) }
+            }
+        }
 
         // HRV: mean of the night, assigned to the wake-up day
         val hrvByDay = mutableMapOf<LocalDate, MutableList<Double>>()
-        for (r in readAll(HeartRateVariabilityRmssdRecord::class, start, end)) {
+        for (r in hrvRecords) {
             val day = r.time.plus(NIGHT_SHIFT).atZone(zone).toLocalDate()
             val target = result[day] ?: continue
             hrvByDay.getOrPut(day) { mutableListOf() }.add(r.heartRateVariabilityMillis)
@@ -146,20 +276,59 @@ class HealthConnectManager(context: Context) {
         }
         hrvByDay.forEach { (day, values) -> result[day]?.hrvRmssd = values.average() }
 
-        // Sleep: duration without awake phases, assigned to the wake-up day
-        val sleepByDay = mutableMapOf<LocalDate, Long>()
-        for (s in readAll(SleepSessionRecord::class, start, end)) {
+        // Sleep: duration without awake phases, assigned to the wake-up day. Several apps often
+        // record the same night (e.g. the watch app and Samsung Health), so the minutes are
+        // summed per app (night + naps) and the app with the most sleep is used, not the sum.
+        val sleepByDayAndApp = mutableMapOf<LocalDate, MutableMap<String, Long>>()
+        for (s in sleepRecords) {
             val day = s.endTime.atZone(zone).toLocalDate()
-            val target = result[day] ?: continue
+            if (result[day] == null) continue
             val total = Duration.between(s.startTime, s.endTime)
             val awake = s.stages
                 .filter { it.stage in AWAKE_STAGES }
                 .fold(Duration.ZERO) { acc, st -> acc.plus(Duration.between(st.startTime, st.endTime)) }
-            sleepByDay[day] = (sleepByDay[day] ?: 0L) + total.minus(awake).toMinutes()
-            target.addSource(WearableDay.CATEGORY_SLEEP, s.metadata.dataOrigin.packageName)
+            val minutes = total.minus(awake).toMinutes().coerceAtLeast(0)
+            sleepByDayAndApp.getOrPut(day) { mutableMapOf() }
+                .merge(s.metadata.dataOrigin.packageName, minutes, Long::plus)
         }
-        sleepByDay.forEach { (day, minutes) -> result[day]?.sleepMinutes = minutes.toInt() }
+        val nightWindows = mutableMapOf<LocalDate, List<Pair<Instant, Instant>>>()
+        sleepByDayAndApp.forEach { (day, byApp) ->
+            val best = byApp.maxByOrNull { it.value } ?: return@forEach
+            result[day]?.let {
+                it.sleepMinutes = best.value.toInt()
+                it.addSource(WearableDay.CATEGORY_SLEEP, best.key)
+            }
+            nightWindows[day] = sleepRecords
+                .filter { it.metadata.dataOrigin.packageName == best.key && it.endTime.atZone(zone).toLocalDate() == day }
+                .map { it.startTime to it.endTime }
+        }
 
+        // No measured resting heart rate: estimate it from the heart rate during the night
+        val canReadHeartRate = HEART_RATE_PERMISSION in client.permissionController.getGrantedPermissions()
+        val estimateFrom = today.minusDays(ESTIMATE_DAYS - 1)
+        for ((day, target) in result) {
+            if (target.restingHr != null) continue
+            if (canReadHeartRate && !day.isBefore(estimateFrom)) {
+                // Sleep times if known, otherwise midnight to 6 am
+                val windows = nightWindows[day]?.takeIf { it.isNotEmpty() }
+                    ?: listOf(day.atStartOfDay(zone).toInstant() to day.atStartOfDay(zone).plusHours(6).toInstant())
+                val estimate = estimateRestingHr(windows)
+                if (estimate != null) {
+                    target.restingHr = estimate.second
+                    target.addSource(WearableDay.CATEGORY_RECOVERY, estimate.first)
+                    continue
+                }
+            }
+            profileRhr[day]?.let { (app, value) ->
+                target.restingHr = value
+                target.addSource(WearableDay.CATEGORY_RECOVERY, app)
+            }
+        }
+
+        // Counts and sources only (no values), to see in logcat what Health Connect delivers
+        Log.i(TAG, "Days with values: rhr=${result.values.count { it.restingHr != null }} " +
+            "hrv=${result.values.count { it.hrvRmssd != null }} " +
+            "sleep=${result.values.count { it.sleepMinutes != null }} of $days")
         val now = System.currentTimeMillis()
         return result.values.onEach { it.syncedAt = now }.toList()
     }

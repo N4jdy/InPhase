@@ -31,11 +31,14 @@ public final class PrivacySettings {
         return map;
     }
 
+    /**
+     * Loads the athlete's choice; defaults only if she never chose. Fails if the settings
+     * cannot be read, so nobody falls back to sharing more than she allowed.
+     */
     public static CompletableFuture<Map<Domain, SharingLevel>> load(String userId) {
         return FirestoreFutures.of(FirebaseFirestore.getInstance()
                         .collection(COLLECTION).document(userId).get())
-                .thenApply(PrivacySettings::fromDocument)
-                .exceptionally(error -> defaults());
+                .thenApply(PrivacySettings::fromDocument);
     }
 
     public static CompletableFuture<Void> save(String userId, Map<Domain, SharingLevel> sharing) {

@@ -30,6 +30,8 @@ import java.util.Set;
 public class StatusCalculator {
 
     public static final String FLAG_NO_CHECKIN = "no_checkin";
+    /** The athlete marked herself as sick or injured (the coach does not see which). */
+    public static final String FLAG_UNAVAILABLE = "unavailable";
 
     private static final double EPS = 1e-9;
 
@@ -62,6 +64,9 @@ public class StatusCalculator {
         DayInput today = byDate.get(date);
         if (today == null || !today.hasCheckin()) {
             flags.add(FLAG_NO_CHECKIN);
+        }
+        if (today != null && today.isUnavailable()) {
+            flags.add(FLAG_UNAVAILABLE);
         }
 
         return new StatusResult(date, overall(domains.values()), domains, flags);
@@ -329,7 +334,8 @@ public class StatusCalculator {
         int n = 0;
         for (int i = offset; i < offset + config.baselineDays; i++) {
             DayInput d = byDate.get(date.minusDays(i));
-            Double v = d == null ? null : valueOf.get(d);
+            // Days of illness or injury are not part of her usual range
+            Double v = d == null || d.isUnavailable() ? null : valueOf.get(d);
             if (v != null) {
                 sum += v;
                 n++;

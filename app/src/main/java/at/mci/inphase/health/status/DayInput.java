@@ -25,9 +25,18 @@ public class DayInput {
     @Nullable public String cycleFlow;      // "None", "Spotting", "Period"
     @Nullable public String periodStartDate; // "YYYY-MM-DD"
     @Nullable public Integer physicalPain;   // 0..6
+    /** Cycle phase the athlete selected in the check-in, e.g. "Luteal"; null if not given */
+    @Nullable public String cyclePhase;
+    /** "available", "sick" or "injured"; null if not given (counts as available) */
+    @Nullable public String availability;
 
     public DayInput(LocalDate date) {
         this.date = date;
+    }
+
+    /** Sick or injured: the day says nothing about her usual state and stays out of baselines. */
+    public boolean isUnavailable() {
+        return "sick".equals(availability) || "injured".equals(availability);
     }
 
     public boolean hasCheckin() {
