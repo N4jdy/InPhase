@@ -56,8 +56,8 @@ import at.mci.inphase.model.DailyReadiness;
 public class DailyReadinessActivity extends AppCompatActivity {
 
     private final Map<KebItem, MaterialButtonToggleGroup> srssGroups = new EnumMap<>(KebItem.class);
-    private EditText etRestingHR, etSleepHours;
-    private TextInputLayout tilRestingHR, tilSleepHours;
+    private EditText etRestingHR, etSleepHours, etHrv;
+    private TextInputLayout tilRestingHR, tilSleepHours, tilHrv;
     private TextView tvWearableStatus;
     private Button btnConnectWearable;
     private Button btnResyncWearable;
@@ -76,6 +76,8 @@ public class DailyReadinessActivity extends AppCompatActivity {
     private static final int MIN_RESTING_HR = 25;
     private static final int MAX_RESTING_HR = 150;
     private static final int MAX_SLEEP_HOURS = 16;
+    private static final int MIN_HRV_MS = 5;
+    private static final int MAX_HRV_MS = 250;
     private static final long OFFLINE_TIMEOUT_MS = 6000;
 
     private FirebaseAuth mAuth;
@@ -85,6 +87,7 @@ public class DailyReadinessActivity extends AppCompatActivity {
     private ActivityResultLauncher<Set<String>> wearablePermissionLauncher;
     private boolean restingHrSynced;
     private boolean sleepSynced;
+    private boolean hrvSynced;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -109,6 +112,8 @@ public class DailyReadinessActivity extends AppCompatActivity {
         etSleepHours = findViewById(R.id.etSleepHours);
         tilRestingHR = findViewById(R.id.tilRestingHR);
         tilSleepHours = findViewById(R.id.tilSleepHours);
+        etHrv = findViewById(R.id.etHrv);
+        tilHrv = findViewById(R.id.tilHrv);
         tvWearableStatus = findViewById(R.id.tvWearableStatus);
         btnConnectWearable = findViewById(R.id.btnConnectWearable);
         btnResyncWearable = findViewById(R.id.btnResyncWearable);
@@ -130,7 +135,7 @@ public class DailyReadinessActivity extends AppCompatActivity {
                 HealthConnectManager.permissionContract(),
                 granted -> syncWearableData());
         btnConnectWearable.setOnClickListener(
-                v -> wearablePermissionLauncher.launch(HealthConnectManager.READ_PERMISSIONS));
+                v -> wearablePermissionLauncher.launch(HealthConnectManager.REQUESTED_PERMISSIONS));
 
         btnSubmitCheckin.setOnClickListener(v -> submitDailyCheckin());
         loadTodaysCheckin();
@@ -267,6 +272,10 @@ public class DailyReadinessActivity extends AppCompatActivity {
             if (rhr != null && rhr > 0 && etRestingHR.isEnabled() && TextUtils.isEmpty(etRestingHR.getText())) {
                 etRestingHR.setText(String.valueOf(rhr));
             }
+            Double hrv = doc.getDouble("hrvRmssd");
+            if (hrv != null && hrv > 0 && etHrv.isEnabled() && TextUtils.isEmpty(etHrv.getText())) {
+                etHrv.setText(String.valueOf(Math.round(hrv)));
+            }
             Double sleep = doc.getDouble("sleepDurationHours");
             if (sleep != null && sleep > 0 && etSleepHours.isEnabled() && TextUtils.isEmpty(etSleepHours.getText())) {
                 etSleepHours.setText(String.format(Locale.US, "%.1f", sleep));
@@ -342,7 +351,11 @@ public class DailyReadinessActivity extends AppCompatActivity {
         sleepSynced = setSyncedValue(tilSleepHours, etSleepHours, sleepSynced,
                 sleepMinutes == null ? null : String.format(Locale.US, "%.1f", sleepMinutes / 60.0));
 
-        if (!restingHrSynced && !sleepSynced) {
+        Double hrv = today.getHrvRmssd();
+        hrvSynced = setSyncedValue(tilHrv, etHrv, hrvSynced,
+                hrv == null ? null : String.valueOf(Math.round(hrv)));
+
+        if (!restingHrSynced && !sleepSynced && !hrvSynced) {
             tvWearableStatus.setText(R.string.checkin_vitals_no_data);
             return;
         }
@@ -394,6 +407,7 @@ public class DailyReadinessActivity extends AppCompatActivity {
 
         tilRestingHR.setError(null);
         tilSleepHours.setError(null);
+        tilHrv.setError(null);
         Integer restingHr = null;
         String hrStr = etRestingHR.getText().toString().trim();
         if (!TextUtils.isEmpty(hrStr)) {
@@ -411,6 +425,17 @@ public class DailyReadinessActivity extends AppCompatActivity {
             if (sleepHours == null || sleepHours < 0 || sleepHours > MAX_SLEEP_HOURS) {
                 tilSleepHours.setError(getString(R.string.checkin_sleep_range, MAX_SLEEP_HOURS));
                 etSleepHours.requestFocus();
+                return;
+            }
+        }
+
+        Integer hrvMs = null;
+        String hrvStr = etHrv.getText().toString().trim();
+        if (!TextUtils.isEmpty(hrvStr)) {
+            hrvMs = parseInt(hrvStr);
+            if (hrvMs == null || hrvMs < MIN_HRV_MS || hrvMs > MAX_HRV_MS) {
+                tilHrv.setError(getString(R.string.checkin_hrv_range, MIN_HRV_MS, MAX_HRV_MS));
+                etHrv.requestFocus();
                 return;
             }
         }
@@ -439,7 +464,12 @@ public class DailyReadinessActivity extends AppCompatActivity {
             hasManualVitals |= !sleepSynced;
         }
 
-        boolean hasSyncedVitals = restingHrSynced || sleepSynced;
+        if (hrvMs != null) {
+            entry.setHrvRmssd(hrvMs.doubleValue());
+            hasManualVitals |= !hrvSynced;
+        }
+
+        boolean hasSyncedVitals = restingHrSynced || sleepSynced || hrvSynced;
         if (hasSyncedVitals && hasManualVitals) {
             entry.setVitalsSource(DailyReadiness.VITALS_MIXED);
         } else if (hasSyncedVitals) {

@@ -29,6 +29,8 @@ public class DailyReadiness {
 
     private int restingHeartRate;
     private double sleepDurationHours;
+    /** HRV (RMSSD) in ms, typed in by hand when the watch app does not share it; null if not given. */
+    private Double hrvRmssd;
     private String vitalsSource; // VITALS_*, null if no vitals were recorded
 
     // "available", "sick" or "injured"; the coach only learns "not available"
@@ -84,6 +86,8 @@ public class DailyReadiness {
     public void setRestingHeartRate(int restingHeartRate) { this.restingHeartRate = restingHeartRate; }
 
     public double getSleepDurationHours() { return sleepDurationHours; }
+    public Double getHrvRmssd() { return hrvRmssd; }
+    public void setHrvRmssd(Double hrvRmssd) { this.hrvRmssd = hrvRmssd; }
     public void setSleepDurationHours(double sleepDurationHours) { this.sleepDurationHours = sleepDurationHours; }
 
     public String getVitalsSource() { return vitalsSource; }

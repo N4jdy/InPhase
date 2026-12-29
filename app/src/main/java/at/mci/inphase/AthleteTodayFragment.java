@@ -142,7 +142,16 @@ public class AthleteTodayFragment extends Fragment {
         tvTodaySleep = view.findViewById(R.id.tvTodaySleep);
         tvLastNightHint = view.findViewById(R.id.tvLastNightHint);
         btnSyncVitals = view.findViewById(R.id.btnSyncVitals);
-        btnSyncVitals.setOnClickListener(v -> syncVitalsNow());
+        // Today: read Health Connect again. Earlier days: add the values by hand.
+        btnSyncVitals.setOnClickListener(v -> {
+            LocalDate selected = selectedLocalDate();
+            if (selected.isBefore(LocalDate.now())) {
+                startActivity(new Intent(requireContext(), VitalsEntryActivity.class)
+                        .putExtra(VitalsEntryActivity.EXTRA_DATE, selected.toString()));
+            } else {
+                syncVitalsNow();
+            }
+        });
         tvLastNightHint.setOnClickListener(v -> startActivity(new Intent(requireContext(), WearableHelpActivity.class)));
 
         rvCalendarStrip = view.findViewById(R.id.rvCalendarStrip);
@@ -277,7 +286,23 @@ public class AthleteTodayFragment extends Fragment {
 
     private void setSyncButtonBusy(boolean busy) {
         btnSyncVitals.setEnabled(!busy);
-        btnSyncVitals.setText(busy ? R.string.vitals_syncing : R.string.vitals_sync_now);
+        updateSyncButton(busy);
+    }
+
+    /** "Sync" for today, "Add" for earlier days (future days: hidden). */
+    private void updateSyncButton(boolean busy) {
+        if (btnSyncVitals == null) return;
+        LocalDate selected = selectedLocalDate();
+        LocalDate today = LocalDate.now();
+        btnSyncVitals.setVisibility(selected.isAfter(today) ? View.GONE : View.VISIBLE);
+        if (selected.isBefore(today)) {
+            btnSyncVitals.setText(R.string.vitals_add_past);
+            btnSyncVitals.setIconResource(R.drawable.ic_add);
+            btnSyncVitals.setEnabled(selected.isAfter(today.minusDays(VitalsEntryActivity.MAX_DAYS_BACK + 1)));
+        } else {
+            btnSyncVitals.setText(busy ? R.string.vitals_syncing : R.string.vitals_sync_now);
+            btnSyncVitals.setIconResource(R.drawable.ic_sync);
+        }
     }
 
     private void setupCalendarStrip() {
@@ -384,7 +409,9 @@ public class AthleteTodayFragment extends Fragment {
             // the old 1-5 check-in has to be redone, otherwise card and status would contradict
             Object srss = exists ? task.getResult().get("srss") : null;
             boolean hasSrss = srss instanceof Map && !((Map<?, ?>) srss).isEmpty();
-            boolean done = exists && (!isToday || hasSrss);
+            // A day with only vitals added afterwards (VitalsEntryActivity) has no check-in
+            boolean vitalsOnly = exists && Boolean.TRUE.equals(task.getResult().getBoolean("vitalsOnly"));
+            boolean done = exists && !vitalsOnly && (!isToday || hasSrss);
             String subtitle;
             if (done) subtitle = getString(isToday ? R.string.checkin_done_edit_sub : R.string.checkin_done_past_sub);
             else subtitle = getString(isToday ? R.string.checkin_pending_sub : R.string.checkin_missed_sub);
@@ -555,6 +582,7 @@ public class AthleteTodayFragment extends Fragment {
     }
 
     private void renderLastNight(@Nullable DayInput day, LocalDate date) {
+        updateSyncButton(statusLoading);
         if (date.equals(LocalDate.now())) {
             tvLastNightHeader.setText(R.string.today_last_night_header);
         } else {

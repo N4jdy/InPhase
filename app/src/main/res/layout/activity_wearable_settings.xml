@@ -247,5 +247,17 @@
             app:cornerRadius="26dp"
             app:strokeColor="@color/forest_green" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnWearableAddPast"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="4dp"
+            android:text="@string/wearable_add_past"
+            android:textColor="@color/forest_green"
+            app:icon="@drawable/ic_add"
+            app:iconGravity="textStart"
+            app:iconTint="@color/forest_green" />
+
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

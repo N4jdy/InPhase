@@ -38,4 +38,6 @@
     <color name="status_yellow_bg">#FFF5D6</color>
     <color name="status_red_bg">#FBE3E3</color>
     <color name="status_grey_bg">#EEF0F2</color>
+    <color name="help_chip_partly_bg">#FFF3CD</color>
+    <color name="help_chip_no_bg">#F1F3F5</color>
 </resources>

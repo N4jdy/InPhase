@@ -84,7 +84,7 @@
     <string name="today_label_rhr">Resting HR</string>
     <string name="today_label_hrv">HRV</string>
     <string name="today_label_sleep">Sleep</string>
-    <string name="today_last_night_none">No values for this night. Connect a wearable in Settings or enter them at the check-in.</string>
+    <string name="today_last_night_none">No values for this night. Enter them by hand (in the check-in today, with \"Add\" for earlier days) or tap here for help with your wearable.</string>
     <string name="checkin_done_edit_sub">Done ✓ • Tap to change your answers</string>
     <string name="checkin_done_past_sub">Done ✓</string>
     <string name="checkin_missed_sub">No check-in on this day</string>

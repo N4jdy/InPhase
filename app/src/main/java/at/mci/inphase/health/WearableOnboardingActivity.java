@@ -46,7 +46,7 @@ public class WearableOnboardingActivity extends AppCompatActivity {
         int status = new HealthConnectManager(this).getStatus();
         if (status == HealthConnectManager.STATUS_AVAILABLE) {
             btnConnect.setOnClickListener(
-                    v -> permissionLauncher.launch(HealthConnectManager.READ_PERMISSIONS));
+                    v -> permissionLauncher.launch(HealthConnectManager.REQUESTED_PERMISSIONS));
         } else {
             // Nothing to connect: explain why and let her continue
             tvNote.setText(status == HealthConnectManager.STATUS_UPDATE_REQUIRED
