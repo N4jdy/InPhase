@@ -7,12 +7,16 @@ import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.request.ReadRecordsRequest
+import androidx.health.connect.client.time.TimeRangeFilter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.future.future
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.CompletableFuture
@@ -28,7 +32,7 @@ import kotlin.random.Random
  *   so baseline and warnings have something to detect.
  *
  * Writing again creates no duplicates: every record has a fixed clientRecordId
- * and is overwritten the second time.
+ * and is overwritten the second time. [delete] removes them again.
  */
 object HealthConnectTestData {
 
@@ -114,5 +118,49 @@ object HealthConnectTestData {
         }
         client.insertRecords(valid)
         valid.size
+    }
+
+    /**
+     * Deletes every resting heart rate, HRV and sleep record that InPhase itself wrote,
+     * i.e. all test data from [seed]. Health Connect only lets an app delete its own
+     * records, so values from watch apps (COROS, WHOOP, ...) are never touched.
+     * Returns the number of records deleted.
+     */
+    @JvmStatic
+    fun delete(context: Context): CompletableFuture<Int> = scope.future {
+        val client = HealthConnectClient.getOrCreate(context.applicationContext)
+        val ownApp = setOf(DataOrigin(context.packageName))
+        // Everything up to tomorrow, so today's values are included in any time zone
+        val range = TimeRangeFilter.before(Instant.now().plusSeconds(86_400))
+        var deleted = 0
+        for (type in listOf(
+            RestingHeartRateRecord::class,
+            HeartRateVariabilityRmssdRecord::class,
+            SleepSessionRecord::class,
+        )) {
+            val ids = mutableListOf<String>()
+            var pageToken: String? = null
+            do {
+                val response = client.readRecords(
+                    ReadRecordsRequest(
+                        recordType = type,
+                        timeRangeFilter = range,
+                        dataOriginFilter = ownApp,
+                        pageToken = pageToken,
+                    )
+                )
+                // Only records InPhase wrote itself (the origin filter already ensures this)
+                response.records
+                    .filter { it.metadata.dataOrigin.packageName == context.packageName }
+                    .forEach { ids += it.metadata.id }
+                pageToken = response.pageToken
+            } while (pageToken != null)
+            // Health Connect accepts a limited number of ids per call
+            ids.chunked(500).forEach { chunk ->
+                client.deleteRecords(type, recordIdsList = chunk, clientRecordIdsList = emptyList())
+            }
+            deleted += ids.size
+        }
+        deleted
     }
 }

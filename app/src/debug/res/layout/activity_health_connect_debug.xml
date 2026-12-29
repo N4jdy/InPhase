@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true">
@@ -38,32 +39,41 @@
             android:text="2 · Write test data (30 days)" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnHcDelete"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="3 · Delete test data"
+            android:textColor="@color/error_color"
+            app:strokeColor="@color/error_color" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnHcRead"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="3 · Read last 30 days" />
+            android:text="4 · Read last 30 days" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnHcCheckin"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="4 · Open morning check-in" />
+            android:text="5 · Open morning check-in" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRunReminders"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="5 · Run reminder checks now" />
+            android:text="6 · Run reminder checks now" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPreviewCharts"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="6 · Preview SRSS charts (sample data)" />
+            android:text="7 · Preview SRSS charts (sample data)" />
 
         <TextView
             android:id="@+id/tvHcOutput"
