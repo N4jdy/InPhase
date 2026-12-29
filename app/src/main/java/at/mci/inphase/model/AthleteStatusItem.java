@@ -44,16 +44,23 @@ public class AthleteStatusItem {
                 && (status.getFlags() == null || !status.getFlags().contains(StatusCalculator.FLAG_NO_CHECKIN));
     }
 
+    /** She marked herself as sick or injured today. */
+    public boolean isUnavailable() {
+        return status != null && status.getFlags() != null
+                && status.getFlags().contains(StatusCalculator.FLAG_UNAVAILABLE);
+    }
+
     /**
      * Sort order for the coach: who needs attention first.
-     * Red, yellow, no check-in today, no statement yet (grey), green.
+     * Not available, red, yellow, no check-in today, no statement yet (grey), green.
      */
     public int needRank() {
         StatusLevel level = getLevel();
-        if (level == StatusLevel.RED) return 0;
-        if (level == StatusLevel.YELLOW) return 1;
-        if (!hasCheckedInToday()) return 2;
-        if (level == StatusLevel.GREY) return 3;
-        return 4;
+        if (isUnavailable()) return 0;
+        if (level == StatusLevel.RED) return 1;
+        if (level == StatusLevel.YELLOW) return 2;
+        if (!hasCheckedInToday()) return 3;
+        if (level == StatusLevel.GREY) return 4;
+        return 5;
     }
 }

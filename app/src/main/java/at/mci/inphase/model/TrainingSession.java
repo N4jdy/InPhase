@@ -8,6 +8,7 @@ public class TrainingSession {
     private String teamID;
     private long dateTime; // Timestamp
     private int plannedDuration; // Planned duration in minutes
+    private int plannedRpe; // Intended intensity 1-10 set by the coach; 0 = not set
     private String sessionType; // "Team_Training", "Match", "Gym", "Recovery", "Run"
     private String title;
     private String notes; // Optional
@@ -52,6 +53,14 @@ public class TrainingSession {
 
     public void setPlannedDuration(int plannedDuration) {
         this.plannedDuration = plannedDuration;
+    }
+
+    public int getPlannedRpe() {
+        return plannedRpe;
+    }
+
+    public void setPlannedRpe(int plannedRpe) {
+        this.plannedRpe = plannedRpe;
     }
 
     public String getSessionType() {

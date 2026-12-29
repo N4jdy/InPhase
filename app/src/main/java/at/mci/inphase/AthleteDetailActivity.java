@@ -1,5 +1,6 @@
 package at.mci.inphase;
 
+import at.mci.inphase.health.status.Acwr;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -166,8 +167,10 @@ public class AthleteDetailActivity extends AppCompatActivity {
             tvDetailReasons.setVisibility(View.GONE);
             return;
         }
-        tvDetailStatusText.setText(level == StatusLevel.GREY
-                ? R.string.coach_status_baseline : AthleteAdapter.statusText(level));
+        boolean unavailable = status.getFlags() != null
+                && status.getFlags().contains(at.mci.inphase.health.status.StatusCalculator.FLAG_UNAVAILABLE);
+        tvDetailStatusText.setText(unavailable ? R.string.coach_athlete_unavailable
+                : level == StatusLevel.GREY ? R.string.coach_status_baseline : AthleteAdapter.statusText(level));
         tvDetailDomains.setText(AthleteAdapter.domainSummary(this, status));
 
         List<String> lines = new ArrayList<>();
@@ -243,5 +246,43 @@ public class AthleteDetailActivity extends AppCompatActivity {
         tvDetailKpiRpe.setText(rpeCount == 0 ? getString(R.string.settings_value_missing)
                 : String.format(Locale.ENGLISH, "%.1f", rpeSum / rpeCount));
         tvDetailKpiLoad.setText(String.format(Locale.ENGLISH, "%d", load7));
+        renderAcwr(workloads, today);
+    }
+
+    /** Acute:chronic workload ratio from her session ratings (the coach always sees those). */
+    private void renderAcwr(List<Workload> workloads, LocalDate today) {
+        Map<LocalDate, Double> loadByDay = new HashMap<>();
+        LocalDate firstRating = null;
+        for (Workload w : workloads) {
+            if (w.getSessionDate() <= 0) continue;
+            LocalDate day = Instant.ofEpochMilli(w.getSessionDate()).atZone(ZoneId.systemDefault()).toLocalDate();
+            loadByDay.merge(day, (double) w.getWorkload(), Double::sum);
+            if (firstRating == null || day.isBefore(firstRating)) firstRating = day;
+        }
+        TextView value = findViewById(R.id.tvDetailAcwrValue);
+        TextView zone = findViewById(R.id.tvDetailAcwrZone);
+        TextView hint = findViewById(R.id.tvDetailAcwrHint);
+        Acwr acwr = Acwr.compute(loadByDay, today, firstRating);
+        if (acwr == null) {
+            value.setText(R.string.settings_value_missing);
+            zone.setVisibility(View.GONE);
+            hint.setText(R.string.acwr_not_enough);
+            return;
+        }
+        StatusLevel level;
+        int label;
+        int explanation;
+        switch (acwr.zone) {
+            case LOW: level = StatusLevel.GREY; label = R.string.acwr_zone_low; explanation = R.string.acwr_explain_low; break;
+            case ELEVATED: level = StatusLevel.YELLOW; label = R.string.acwr_zone_elevated; explanation = R.string.acwr_explain_elevated; break;
+            case HIGH: level = StatusLevel.RED; label = R.string.acwr_zone_high; explanation = R.string.acwr_explain_high; break;
+            default: level = StatusLevel.GREEN; label = R.string.acwr_zone_optimal; explanation = R.string.acwr_explain_optimal; break;
+        }
+        value.setText(String.format(Locale.ENGLISH, "%.2f", acwr.ratio));
+        zone.setVisibility(View.VISIBLE);
+        zone.setText(label);
+        zone.setTextColor(AthleteTodayFragment.statusColor(this, level));
+        zone.setBackgroundTintList(ColorStateList.valueOf(getColor(AthleteAdapter.statusBackground(level))));
+        hint.setText(getString(explanation, Math.round(acwr.acute), Math.round(acwr.chronic)));
     }
 }

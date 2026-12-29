@@ -110,6 +110,10 @@ public final class AthleteHistory {
             if (periodStart != null) d.periodStartDate = periodStart;
             Long pain = doc.getLong("physicalPain");
             if (pain != null) d.physicalPain = pain.intValue();
+            String phase = doc.getString("menstrualCyclePhase");
+            if (phase != null) d.cyclePhase = phase;
+            String availability = doc.getString("availability");
+            if (availability != null) d.availability = availability;
 
             // Values typed in by hand fill the gaps when there is no wearable data
             Long rhr = doc.getLong("restingHeartRate");

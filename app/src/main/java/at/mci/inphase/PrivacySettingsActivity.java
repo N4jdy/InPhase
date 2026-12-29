@@ -58,15 +58,34 @@ public class PrivacySettingsActivity extends AppCompatActivity {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) return;
         Handler main = new Handler(Looper.getMainLooper());
-        PrivacySettings.load(user.getUid()).thenAccept(loaded -> main.post(() -> {
-            if (isFinishing()) return;
-            sharing.clear();
-            sharing.putAll(loaded);
+        if (pbPrivacy != null) pbPrivacy.setVisibility(View.VISIBLE);
+        layoutPrivacyDomains.removeAllViews();
+        PrivacySettings.load(user.getUid()).whenComplete((loaded, error) -> main.post(() -> {
+            if (isFinishing() || isDestroyed()) return;
             if (pbPrivacy != null) {
                 pbPrivacy.setVisibility(View.GONE);
             }
+            if (error != null || loaded == null) {
+                // Never show (and later save) the defaults instead of her real choice
+                showLoadError();
+                return;
+            }
+            sharing.clear();
+            sharing.putAll(loaded);
             buildPrivacyRows();
         }));
+    }
+
+    private void showLoadError() {
+        layoutPrivacyDomains.removeAllViews();
+        TextView message = new TextView(this);
+        message.setText(R.string.privacy_load_failed);
+        message.setTextColor(getColor(R.color.text_dark));
+        layoutPrivacyDomains.addView(message);
+        MaterialButton retry = new MaterialButton(this);
+        retry.setText(R.string.action_retry);
+        retry.setOnClickListener(v -> loadPrivacy());
+        layoutPrivacyDomains.addView(retry);
     }
 
     private void buildPrivacyRows() {
@@ -112,30 +131,38 @@ public class PrivacySettingsActivity extends AppCompatActivity {
             explain.setTextSize(12);
             explain.setTextColor(getColor(R.color.forest_green));
             explain.setPadding(0, 4 * dp, 0, 0);
-            explain.setText(optionExplanation(sharing.get(domain)));
+            explain.setText(optionExplanation(domain, sharing.get(domain)));
             layoutPrivacyDomains.addView(explain);
 
             group.addOnButtonCheckedListener((g, checkedId, isChecked) -> {
                 if (!isChecked) return;
                 SharingLevel level = (SharingLevel) g.findViewById(checkedId).getTag();
-                if (level == sharing.get(domain)) return;
-                explain.setText(optionExplanation(level));
+                SharingLevel previous = sharing.get(domain);
+                if (level == previous) return;
+                explain.setText(optionExplanation(domain, level));
                 sharing.put(domain, level);
-                savePrivacy();
+                savePrivacy(domain, previous);
             });
         }
     }
 
-    private void savePrivacy() {
+    private void savePrivacy(Domain changed, SharingLevel previous) {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) return;
         Handler main = new Handler(Looper.getMainLooper());
-        PrivacySettings.save(user.getUid(), new EnumMap<>(sharing)).whenComplete((done, error) -> main.post(() -> {
+        Map<Domain, SharingLevel> saved = new EnumMap<>(sharing);
+        PrivacySettings.save(user.getUid(), saved).whenComplete((done, error) -> main.post(() -> {
+            if (isFinishing() || isDestroyed()) return;
             if (error != null) {
+                // Show again what is actually stored
+                if (previous != null) sharing.put(changed, previous);
+                buildPrivacyRows();
                 Toast.makeText(this, R.string.privacy_save_failed, Toast.LENGTH_LONG).show();
                 return;
             }
             DailyStatusSync.refreshToday(getApplicationContext());
+            // Stricter settings also apply to the days the coach could already see
+            DailyStatusSync.restrictHistory(getApplicationContext(), saved).exceptionally(e -> null);
             Toast.makeText(this, R.string.privacy_saved, Toast.LENGTH_SHORT).show();
         }));
     }
@@ -156,8 +183,10 @@ public class PrivacySettingsActivity extends AppCompatActivity {
         }
     }
 
-    private static int optionExplanation(SharingLevel level) {
+    private static int optionExplanation(Domain domain, SharingLevel level) {
         if (level == null) level = SharingLevel.PRIVATE;
+        // Session ratings stay visible to the coach in every setting
+        if (domain == Domain.LOAD && level == SharingLevel.PRIVATE) return R.string.privacy_explain_private_load;
         switch (level) {
             case SHARED: return R.string.privacy_explain_shared;
             case WARNING_ONLY: return R.string.privacy_explain_warning;

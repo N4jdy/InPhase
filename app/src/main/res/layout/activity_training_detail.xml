@@ -187,6 +187,18 @@
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
+            <!-- PLANNED VS. PERCEIVED RPE -->
+            <TextView
+                android:id="@+id/tvRpeComparison"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_pill_time_badge"
+                android:padding="12dp"
+                android:textColor="@color/forest_green"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
             <!-- EMPTY STATE -->
             <TextView
                 android:id="@+id/tvNoRatings"

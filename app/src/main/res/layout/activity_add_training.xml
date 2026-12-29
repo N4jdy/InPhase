@@ -129,6 +129,29 @@
             android:visibility="gone" />
 
 
+        <!-- TARGET RPE (optional, never shown to athletes) -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilPlannedRpe"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:hint="@string/planned_rpe_hint"
+            app:helperText="@string/planned_rpe_helper"
+            app:boxCornerRadiusTopStart="12dp"
+            app:boxCornerRadiusTopEnd="12dp"
+            app:boxCornerRadiusBottomStart="12dp"
+            app:boxCornerRadiusBottomEnd="12dp">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etPlannedRpe"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:maxLength="2" />
+
+        </com.google.android.material.textfield.TextInputLayout>
+
         <!-- RECURRENCE -->
         <TextView
             android:id="@+id/tvRecurrenceLabel"
@@ -161,6 +184,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="number"
+                android:maxLength="2"
                 android:imeOptions="actionDone"
                 android:focusable="true"
                 android:focusableInTouchMode="true" />

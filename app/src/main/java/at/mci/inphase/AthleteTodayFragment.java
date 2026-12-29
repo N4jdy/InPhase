@@ -63,6 +63,7 @@ import java.util.Comparator;
 public class AthleteTodayFragment extends Fragment {
 
     private static final String TAG = "AthleteToday";
+    private static final int PAST_DAYS = 7;
 
     private TextView tvAthleteGreeting;
     private TextView tvSelectedDateSubtitle;
@@ -105,6 +106,9 @@ public class AthleteTodayFragment extends Fragment {
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
     private String currentTeamId;
+    /** Incremented per request: answers of an older request (other day) are dropped. */
+    private int planRequest;
+    private int checkinRequest;
 
     @Nullable
     @Override
@@ -151,13 +155,12 @@ public class AthleteTodayFragment extends Fragment {
             if (selected.isAfter(LocalDate.now())) {
                 at.mci.inphase.ui.WarningDialog.showFutureDateWarning(requireContext(), null);
                 return;
-            } else if (selected.isBefore(LocalDate.now().minusDays(7))) {
-                at.mci.inphase.ui.WarningDialog.showPastLimitWarning(requireContext(), null, () -> {
-                    startActivity(new Intent(requireContext(), SettingsActivity.class));
-                });
+            }
+            if (!isToday(selectedDate)) {
+                android.widget.Toast.makeText(requireContext(), R.string.checkin_only_today,
+                        android.widget.Toast.LENGTH_SHORT).show();
                 return;
             }
-            if (!isToday(selectedDate)) return;
             Intent intent = new Intent(getActivity(), DailyReadinessActivity.class);
             startActivity(intent);
         });
@@ -190,14 +193,18 @@ public class AthleteTodayFragment extends Fragment {
         List<Calendar> weekDays = new ArrayList<>();
         Calendar cal = Calendar.getInstance();
 
-        // Start from today and show the next 6 days (7 days total)
-        for (int dayIndex = 0; dayIndex < 7; dayIndex++) {
+        // The last 7 days (sessions can still be rated for a week), today and the next 6 days
+        cal.add(Calendar.DAY_OF_MONTH, -PAST_DAYS);
+        for (int dayIndex = 0; dayIndex < PAST_DAYS + 7; dayIndex++) {
             Calendar day = (Calendar) cal.clone();
             weekDays.add(day);
             cal.add(Calendar.DAY_OF_MONTH, 1);
         }
 
-        rvCalendarStrip.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
+        LinearLayoutManager stripLayout = new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false);
+        rvCalendarStrip.setLayoutManager(stripLayout);
+        // Today first in view, with the day before peeking in from the left
+        stripLayout.scrollToPositionWithOffset(PAST_DAYS - 1, 0);
         CalendarStripAdapter calendarAdapter = new CalendarStripAdapter(weekDays, selectedDate, clickedDate -> {
             selectedDate = clickedDate;
             updateDateHeader();
@@ -240,7 +247,7 @@ public class AthleteTodayFragment extends Fragment {
         String userId = mAuth.getCurrentUser().getUid();
 
         db.collection("users").document(userId).get().addOnSuccessListener(doc -> {
-            if (!doc.exists()) return;
+            if (!isAdded() || !doc.exists()) return;
             String name = doc.getString("name");
             currentTeamId = doc.getString("teamID");
 
@@ -273,12 +280,13 @@ public class AthleteTodayFragment extends Fragment {
         LocalDate today = LocalDate.now();
         String readinessDocId = userId + "_" + date;
 
+        int request = ++checkinRequest;
         if (date.isAfter(today)) {
             showCheckinState(false, getString(R.string.checkin_future_sub), false);
             return;
         }
         db.collection("readiness").document(readinessDocId).get().addOnCompleteListener(task -> {
-            if (!isAdded()) return;
+            if (!isAdded() || request != checkinRequest) return;
             boolean exists = task.isSuccessful() && task.getResult() != null && task.getResult().exists();
             boolean isToday = date.equals(today);
             // Today only the new SRSS questionnaire counts (same rule as the status); an entry from
@@ -295,7 +303,7 @@ public class AthleteTodayFragment extends Fragment {
 
     private void showCheckinState(boolean done, String subtitle, boolean clickable) {
         tvDailyCheckinSubtitle.setText(subtitle);
-        cardDailyCheckin.setClickable(clickable);
+        // Stays clickable: other days explain why the check-in cannot be opened
         cardDailyCheckin.setAlpha(done || !clickable ? 0.85f : 1.0f);
         boxCheckinStatus.setBackgroundResource(done ? R.drawable.bg_checkbox_done : R.drawable.bg_checkbox_pending);
         tvCheckinCheckmark.setVisibility(done ? View.VISIBLE : View.GONE);
@@ -489,12 +497,17 @@ public class AthleteTodayFragment extends Fragment {
     }
 
     private void loadTrainingsAndRatingsForSelectedDate(String teamId, String userId) {
+        int request = ++planRequest;
+        Calendar day = (Calendar) selectedDate.clone();
         layoutTrainingsList.removeAllViews();
 
         db.collection("trainings")
             .whereEqualTo("teamID", teamId)
             .get()
             .addOnSuccessListener(querySnaps -> {
+                // Only the latest request may fill the list (no duplicates, no other day)
+                if (!isAdded() || request != planRequest) return;
+                layoutTrainingsList.removeAllViews();
                 List<TrainingSession> matchingSessions = new ArrayList<>();
 
                 for (DocumentSnapshot doc : querySnaps) {
@@ -503,8 +516,8 @@ public class AthleteTodayFragment extends Fragment {
                         Calendar sessionCal = Calendar.getInstance();
                         sessionCal.setTimeInMillis(session.getDateTime());
 
-                        if (sessionCal.get(Calendar.YEAR) == selectedDate.get(Calendar.YEAR) &&
-                            sessionCal.get(Calendar.DAY_OF_YEAR) == selectedDate.get(Calendar.DAY_OF_YEAR)) {
+                        if (sessionCal.get(Calendar.YEAR) == day.get(Calendar.YEAR) &&
+                            sessionCal.get(Calendar.DAY_OF_YEAR) == day.get(Calendar.DAY_OF_YEAR)) {
                             matchingSessions.add(session);
                         }
                     }
