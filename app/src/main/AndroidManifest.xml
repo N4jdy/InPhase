@@ -17,6 +17,7 @@
     </queries>
 
     <application
+        android:name=".InPhaseApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -31,6 +32,7 @@
             android:exported="false" />
 
         <activity android:name=".AthleteMainActivity" android:exported="false" />
+        <activity android:name=".WearableHelpActivity" android:exported="false" />
         <activity android:name=".CoachMainActivity" android:exported="false" />
         <activity android:name=".AddTrainingActivity" android:exported="false" />
         <activity android:name=".RateSessionActivity" android:exported="false" />

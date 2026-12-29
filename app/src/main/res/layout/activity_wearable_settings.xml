@@ -237,5 +237,15 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnWearableHelp"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="@string/wearable_help_entry"
+            android:textColor="@color/forest_green"
+            app:cornerRadius="26dp"
+            app:strokeColor="@color/forest_green" />
+
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

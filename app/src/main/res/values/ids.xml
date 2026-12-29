@@ -4,4 +4,5 @@
     <item name="btnFlowNone" type="id" />
     <item name="btnFlowSpotting" type="id" />
     <item name="btnFlowPeriod" type="id" />
+    <item name="tag_insets_applied" type="id" />
 </resources>

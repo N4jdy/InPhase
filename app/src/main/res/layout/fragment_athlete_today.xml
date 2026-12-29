@@ -220,6 +220,20 @@
                         android:textColor="@color/forest_green"
                         android:textSize="12sp"
                         android:textStyle="bold" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSyncVitals"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="8dp"
+                        android:text="@string/vitals_sync_now"
+                        android:textColor="@color/forest_green"
+                        android:textSize="13sp"
+                        app:icon="@drawable/ic_sync"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/forest_green" />
                 </LinearLayout>
 
                 <LinearLayout

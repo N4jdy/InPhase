@@ -184,6 +184,48 @@
     <string name="session_cancel_success">Session cancelled successfully</string>
     <string name="session_cancel_locked">Only upcoming sessions without ratings can be cancelled.</string>
     <string name="session_cancel_error">Could not cancel session: %1$s</string>
+    <string name="vitals_sync_now">Sync</string>
+    <string name="vitals_sync_again">Sync again</string>
+    <string name="vitals_syncing">Syncing…</string>
+    <string name="vitals_synced_at">Vitals synced at %1$s</string>
+    <string name="vitals_sync_failed">Could not sync. Please try again.</string>
+    <string name="vitals_sync_connect_first">Connect a wearable via Health Connect first.</string>
+    <string name="vitals_sync_none_today">No vitals for last night in Health Connect yet.</string>
+    <string name="vitals_help_action">Help</string>
+    <string name="wearable_help_entry">Vitals not showing? Troubleshooting</string>
+    <string name="wearable_help_title">Vitals troubleshooting</string>
+    <string name="wearable_help_intro">InPhase does not talk to your watch directly. Your watch\'s app writes the data into Health Connect (part of Android), and InPhase reads it from there. If values are missing, this check shows which step is not working.</string>
+    <string name="wearable_help_check_title">Check on this phone</string>
+    <string name="wearable_help_checking">Checking…</string>
+    <string name="wearable_help_hc_ok">Health Connect is available</string>
+    <string name="wearable_help_hc_update">Health Connect needs an update in the Play Store</string>
+    <string name="wearable_help_hc_missing">Health Connect is not installed. Install it from the Play Store (Android 13 and older).</string>
+    <string name="wearable_help_perm_ok">InPhase may read resting heart rate, HRV and sleep</string>
+    <string name="wearable_help_perm_missing">InPhase is not allowed to read all three values yet</string>
+    <string name="wearable_help_read_error">Reading failed: %1$s</string>
+    <string name="wearable_help_type_rhr">Resting heart rate</string>
+    <string name="wearable_help_type_hrv">Heart rate variability (HRV)</string>
+    <string name="wearable_help_type_sleep">Sleep</string>
+    <plurals name="wearable_help_type_found">
+        <item quantity="one">%1$d value in the last 7 days from %2$s · newest %3$s</item>
+        <item quantity="other">%1$d values in the last 7 days from %2$s · newest %3$s</item>
+    </plurals>
+    <string name="wearable_help_type_none">Nothing in Health Connect in the last 7 days. InPhase can read it, but no app has written this value. Being allowed to write is not enough: the sync has to be turned on in your watch\'s app.</string>
+    <string name="wearable_help_allow">Allow InPhase to read</string>
+    <string name="wearable_help_open_hc">Open Health Connect</string>
+    <string name="wearable_help_recheck">Check again</string>
+    <string name="wearable_help_setup_title">How to set it up</string>
+    <string name="wearable_help_setup_body">1. Install the app of your watch or ring (e.g. Samsung Health, Garmin Connect, Polar Flow, WHOOP, COROS, Oura) and pair the device.
+
+2. In that app, turn on the connection to Health Connect. It is usually in the app\'s settings under \"Health Connect\", \"Connected apps\", \"Third-party apps\" or \"Partners\". Allow it to write sleep, resting heart rate and heart rate variability.
+
+3. Check that the data arrives: Open Health Connect → Data and access (Browse data) → Sleep or Vitals. If nothing is listed there, your watch\'s app is not writing yet; InPhase cannot see more than Health Connect has.
+
+4. Allow InPhase to read these three values (button above, or in Health Connect under App permissions → InPhase).
+
+5. In the morning, open your watch\'s app once so the night is synced. Then tap \"Sync\" on the Today screen.</string>
+    <string name="wearable_help_tips_title">Good to know</string>
+    <string name="wearable_help_tips_body">• Not every app shares all three values with Health Connect. If a value says \"Nothing in Health Connect\" above although your watch measures it, that app does not pass it on. You can then type resting heart rate and sleep into the check-in.\n\n• If several apps record your sleep, InPhase uses the one with the most sleep per night instead of adding them up.\n\n• Battery saving can stop your watch\'s app from syncing in the background. Opening the app starts the sync.\n\n• New values often arrive a few minutes after the watch has synced with its app.\n\n• InPhase only reads; your raw values stay on this phone. Your coach only sees what you share in Privacy &amp; Sharing.</string>
     <string name="action_retry">Try again</string>
     <string name="checkin_period_since">Period recorded, started on %1$s</string>
     <string name="checkin_spotting_recorded">Spotting recorded</string>

@@ -61,6 +61,8 @@ public class WearableSettingsActivity extends AppCompatActivity {
         btnConnect.setOnClickListener(v -> permissionLauncher.launch(HealthConnectManager.READ_PERMISSIONS));
         btnManage.setOnClickListener(v -> openHealthConnect());
         btnDisconnect.setOnClickListener(v -> confirmDisconnect());
+        findViewById(R.id.btnWearableHelp).setOnClickListener(
+                v -> startActivity(new android.content.Intent(this, WearableHelpActivity.class)));
     }
 
     @Override

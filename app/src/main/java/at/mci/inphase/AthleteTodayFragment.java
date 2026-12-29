@@ -44,6 +44,10 @@ import java.util.Locale;
 import java.util.Map;
 
 import at.mci.inphase.health.DailyStatusSync;
+import at.mci.inphase.health.HealthConnectManager;
+import java.time.format.DateTimeFormatter;
+import java.time.LocalTime;
+import android.widget.Toast;
 import at.mci.inphase.health.status.DayInput;
 import at.mci.inphase.health.status.Domain;
 import at.mci.inphase.health.status.DomainResult;
@@ -55,6 +59,7 @@ import at.mci.inphase.model.TrainingSession;
 
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.snackbar.Snackbar;
 import java.util.Comparator;
 /**
  * Athlete home screen: recovery card (status from {@link DailyStatusSync}), last night's
@@ -83,6 +88,7 @@ public class AthleteTodayFragment extends Fragment {
     private TextView tvTodayHrv;
     private TextView tvTodaySleep;
     private TextView tvLastNightHint;
+    private MaterialButton btnSyncVitals;
 
     /** Result of the last status sync; null while loading or if it failed. */
     @Nullable
@@ -135,6 +141,9 @@ public class AthleteTodayFragment extends Fragment {
         tvTodayHrv = view.findViewById(R.id.tvTodayHrv);
         tvTodaySleep = view.findViewById(R.id.tvTodaySleep);
         tvLastNightHint = view.findViewById(R.id.tvLastNightHint);
+        btnSyncVitals = view.findViewById(R.id.btnSyncVitals);
+        btnSyncVitals.setOnClickListener(v -> syncVitalsNow());
+        tvLastNightHint.setOnClickListener(v -> startActivity(new Intent(requireContext(), WearableHelpActivity.class)));
 
         rvCalendarStrip = view.findViewById(R.id.rvCalendarStrip);
 
@@ -172,21 +181,103 @@ public class AthleteTodayFragment extends Fragment {
     public void onResume() {
         super.onResume();
         loadDashboardData();
-        refreshStatus();
+        refreshStatus(false);
     }
 
-    /** Recomputes today's status on the device (and updates what the coach sees). */
-    private void refreshStatus() {
+    /** "Sync" button: reads Health Connect again, e.g. after the watch has synced later. */
+    private void syncVitalsNow() {
+        if (statusLoading || getContext() == null) return;
+        HealthConnectManager hc = new HealthConnectManager(requireContext());
+        int available;
+        try {
+            available = hc.getStatus();
+        } catch (Throwable e) {
+            available = HealthConnectManager.STATUS_NOT_INSTALLED;
+        }
+        if (available != HealthConnectManager.STATUS_AVAILABLE) {
+            openWearableSettings();
+            return;
+        }
+        btnSyncVitals.setEnabled(false);
+        Handler main = new Handler(Looper.getMainLooper());
+        hc.getGrantedPermissions().whenComplete((granted, error) -> main.post(() -> {
+            if (!isAdded()) return;
+            btnSyncVitals.setEnabled(true);
+            if (granted == null || !granted.containsAll(HealthConnectManager.READ_PERMISSIONS)) {
+                openWearableSettings();
+            } else {
+                refreshStatus(true);
+            }
+        }));
+    }
+
+    private void openWearableSettings() {
+        Toast.makeText(requireContext(), R.string.vitals_sync_connect_first, Toast.LENGTH_LONG).show();
+        startActivity(new Intent(requireContext(), WearableSettingsActivity.class));
+    }
+
+    /**
+     * Recomputes today's status on the device (and updates what the coach sees).
+     * Health Connect is read fresh every time; {@code manual} reports the result.
+     */
+    private void refreshStatus(boolean manual) {
         if (mAuth.getCurrentUser() == null || getContext() == null) return;
         statusLoading = true;
+        setSyncButtonBusy(true);
         renderStatus();
         Handler main = new Handler(Looper.getMainLooper());
         DailyStatusSync.sync(requireContext()).whenComplete((result, error) -> main.post(() -> {
             statusLoading = false;
             if (error != null) Log.w(TAG, "Status sync failed", error);
             if (result != null) snapshot = result;
-            if (isAdded()) renderStatus();
+            if (!isAdded()) return;
+            setSyncButtonBusy(false);
+            renderStatus();
+            if (manual) showSyncResult(result);
         }));
+    }
+
+    /** After "Sync": confirms the update, or offers the troubleshooting screen if nothing came in. */
+    private void showSyncResult(@Nullable DailyStatusSync.Snapshot result) {
+        View root = getView();
+        if (root == null) return;
+        String message;
+        boolean offerHelp;
+        if (result == null) {
+            message = getString(R.string.vitals_sync_failed);
+            offerHelp = true;
+        } else if (!hasVitals(todayInput(result))) {
+            message = getString(R.string.vitals_sync_none_today);
+            offerHelp = true;
+        } else {
+            String time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH));
+            message = getString(R.string.vitals_synced_at, time);
+            offerHelp = false;
+        }
+        Snackbar bar = Snackbar.make(root, message, offerHelp ? Snackbar.LENGTH_LONG : Snackbar.LENGTH_SHORT);
+        if (offerHelp) {
+            bar.setAction(R.string.vitals_help_action,
+                    v -> startActivity(new Intent(requireContext(), WearableHelpActivity.class)));
+        }
+        bar.show();
+    }
+
+    @Nullable
+    private static DayInput todayInput(DailyStatusSync.Snapshot result) {
+        LocalDate today = LocalDate.now();
+        for (DayInput d : result.history) {
+            if (today.equals(d.date)) return d;
+        }
+        return null;
+    }
+
+    private static boolean hasVitals(@Nullable DayInput day) {
+        return day != null && (day.restingHr != null || day.hrvRmssd != null || day.sleepMinutes != null);
+    }
+
+    private void setSyncButtonBusy(boolean busy) {
+        btnSyncVitals.setEnabled(!busy);
+        btnSyncVitals.setText(busy ? R.string.vitals_syncing : R.string.vitals_sync_now);
     }
 
     private void setupCalendarStrip() {

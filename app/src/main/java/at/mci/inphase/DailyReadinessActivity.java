@@ -60,6 +60,7 @@ public class DailyReadinessActivity extends AppCompatActivity {
     private TextInputLayout tilRestingHR, tilSleepHours;
     private TextView tvWearableStatus;
     private Button btnConnectWearable;
+    private Button btnResyncWearable;
     private Spinner spCyclePhase;
     private MaterialButtonToggleGroup tgAvailability;
     private MaterialButtonToggleGroup tgCycleFlow;
@@ -110,6 +111,9 @@ public class DailyReadinessActivity extends AppCompatActivity {
         tilSleepHours = findViewById(R.id.tilSleepHours);
         tvWearableStatus = findViewById(R.id.tvWearableStatus);
         btnConnectWearable = findViewById(R.id.btnConnectWearable);
+        btnResyncWearable = findViewById(R.id.btnResyncWearable);
+        // Reads Health Connect again, e.g. when the watch app has synced after opening the check-in
+        btnResyncWearable.setOnClickListener(v -> syncWearableData());
         spCyclePhase = findViewById(R.id.spCyclePhase);
         tgCycleFlow = findViewById(R.id.tgCycleFlow);
         tvPeriodDateInfo = findViewById(R.id.tvPeriodDateInfo);
@@ -314,9 +318,12 @@ public class DailyReadinessActivity extends AppCompatActivity {
                 return;
             }
             btnConnectWearable.setVisibility(View.GONE);
+            btnResyncWearable.setVisibility(View.VISIBLE);
+            btnResyncWearable.setEnabled(false);
             tvWearableStatus.setText(R.string.checkin_vitals_loading);
             healthConnect.readDays(1).whenComplete((days, readError) -> runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
+                btnResyncWearable.setEnabled(true);
                 if (readError != null || days == null || days.isEmpty()) {
                     tvWearableStatus.setText(R.string.checkin_vitals_error);
                     return;

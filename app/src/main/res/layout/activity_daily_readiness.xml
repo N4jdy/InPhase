@@ -128,6 +128,22 @@
                         android:text="@string/checkin_vitals_connect"
                         android:visibility="gone"/>
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnResyncWearable"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="-8dp"
+                        android:layout_marginBottom="4dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="0dp"
+                        android:text="@string/vitals_sync_again"
+                        android:textColor="@color/forest_green"
+                        app:icon="@drawable/ic_sync"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/forest_green"
+                        android:visibility="gone"/>
+
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilRestingHR"
                         android:layout_width="match_parent"

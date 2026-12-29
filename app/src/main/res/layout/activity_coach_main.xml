@@ -75,7 +75,7 @@
                     android:layout_gravity="center"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_checkin_calendar"
-                    app:tint="#8E9AAF" />
+                    app:tint="#6C757D" />
             </FrameLayout>
 
             <!-- Tab 3: Team -->
@@ -94,7 +94,7 @@
                     android:layout_gravity="center"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_whistle"
-                    app:tint="#8E9AAF" />
+                    app:tint="#6C757D" />
             </FrameLayout>
 
             <!-- Tab 4: Profile -->
@@ -113,7 +113,7 @@
                     android:layout_gravity="center"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_runner"
-                    app:tint="#8E9AAF" />
+                    app:tint="#6C757D" />
             </FrameLayout>
 
         </LinearLayout>

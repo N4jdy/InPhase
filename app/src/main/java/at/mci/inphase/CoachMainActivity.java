@@ -24,7 +24,7 @@ public class CoachMainActivity extends AppCompatActivity {
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> { });
 
     private static final int COLOR_ACTIVE = Color.parseColor("#2D6A4F");
-    private static final int COLOR_INACTIVE = Color.parseColor("#8E9AAF");
+    private static final int COLOR_INACTIVE = Color.parseColor("#6C757D");
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

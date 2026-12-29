@@ -2,6 +2,7 @@ package at.mci.inphase.health
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
@@ -41,6 +42,8 @@ class HealthConnectManager(context: Context) {
         const val STATUS_AVAILABLE = 0
         const val STATUS_NOT_INSTALLED = 1
         const val STATUS_UPDATE_REQUIRED = 2
+
+        private const val TAG = "HealthConnect"
 
         /** Read permissions InPhase needs for recovery data. */
         @JvmField
@@ -107,8 +110,53 @@ class HealthConnectManager(context: Context) {
         try {
             readDaysInternal(days)
         } catch (e: Throwable) {
+            Log.w(TAG, "Reading Health Connect failed", e)
             emptyList()
         }
+    }
+
+    /** What Health Connect holds per data type, for the troubleshooting screen. */
+    class TypeReport(
+        /** Number of records in the period. */
+        @JvmField val count: Int,
+        /** Source app package -> number of records. */
+        @JvmField val sources: Map<String, Int>,
+        /** Time of the newest record, null if there is none. */
+        @JvmField val latest: Instant?,
+    )
+
+    class Diagnosis(
+        @JvmField val restingHr: TypeReport?,
+        @JvmField val hrv: TypeReport?,
+        @JvmField val sleep: TypeReport?,
+        /** Message of the read error, null if reading worked. */
+        @JvmField val error: String?,
+    )
+
+    /** Counts the records of the last [days] days per type and source app. */
+    fun diagnose(days: Int): CompletableFuture<Diagnosis> = scope.future {
+        try {
+            val end = Instant.now()
+            val start = end.minus(Duration.ofDays(days.toLong()))
+            Diagnosis(
+                report(readAll(RestingHeartRateRecord::class, start, end)) { it.time },
+                report(readAll(HeartRateVariabilityRmssdRecord::class, start, end)) { it.time },
+                report(readAll(SleepSessionRecord::class, start, end)) { it.endTime },
+                null,
+            )
+        } catch (e: Throwable) {
+            Log.w(TAG, "Health Connect diagnosis failed", e)
+            Diagnosis(null, null, null, e.message ?: e.javaClass.simpleName)
+        }
+    }
+
+    private fun countBySource(records: List<Record>): Map<String, Int> =
+        records.groupingBy { it.metadata.dataOrigin.packageName }.eachCount()
+
+    private fun <T : Record> report(records: List<T>, time: (T) -> Instant): TypeReport {
+        val sources = linkedMapOf<String, Int>()
+        records.forEach { r -> sources.merge(r.metadata.dataOrigin.packageName, 1, Int::plus) }
+        return TypeReport(records.size, sources, records.maxOfOrNull(time))
     }
 
     private suspend fun readDaysInternal(days: Int): List<WearableDay> {
@@ -127,8 +175,14 @@ class HealthConnectManager(context: Context) {
         }
 
         // Resting heart rate: mean per day
+        val rhrRecords = readAll(RestingHeartRateRecord::class, start, end)
+        val hrvRecords = readAll(HeartRateVariabilityRmssdRecord::class, start, end)
+        val sleepRecords = readAll(SleepSessionRecord::class, start, end)
+        Log.i(TAG, "Records $start..$end: rhr=${countBySource(rhrRecords)} " +
+            "hrv=${countBySource(hrvRecords)} sleep=${countBySource(sleepRecords)}")
+
         val rhrByDay = mutableMapOf<LocalDate, MutableList<Double>>()
-        for (r in readAll(RestingHeartRateRecord::class, start, end)) {
+        for (r in rhrRecords) {
             val day = r.time.atZone(zone).toLocalDate()
             val target = result[day] ?: continue
             rhrByDay.getOrPut(day) { mutableListOf() }.add(r.beatsPerMinute.toDouble())
@@ -138,7 +192,7 @@ class HealthConnectManager(context: Context) {
 
         // HRV: mean of the night, assigned to the wake-up day
         val hrvByDay = mutableMapOf<LocalDate, MutableList<Double>>()
-        for (r in readAll(HeartRateVariabilityRmssdRecord::class, start, end)) {
+        for (r in hrvRecords) {
             val day = r.time.plus(NIGHT_SHIFT).atZone(zone).toLocalDate()
             val target = result[day] ?: continue
             hrvByDay.getOrPut(day) { mutableListOf() }.add(r.heartRateVariabilityMillis)
@@ -146,20 +200,33 @@ class HealthConnectManager(context: Context) {
         }
         hrvByDay.forEach { (day, values) -> result[day]?.hrvRmssd = values.average() }
 
-        // Sleep: duration without awake phases, assigned to the wake-up day
-        val sleepByDay = mutableMapOf<LocalDate, Long>()
-        for (s in readAll(SleepSessionRecord::class, start, end)) {
+        // Sleep: duration without awake phases, assigned to the wake-up day. Several apps often
+        // record the same night (e.g. the watch app and Samsung Health), so the minutes are
+        // summed per app (night + naps) and the app with the most sleep is used, not the sum.
+        val sleepByDayAndApp = mutableMapOf<LocalDate, MutableMap<String, Long>>()
+        for (s in sleepRecords) {
             val day = s.endTime.atZone(zone).toLocalDate()
-            val target = result[day] ?: continue
+            if (result[day] == null) continue
             val total = Duration.between(s.startTime, s.endTime)
             val awake = s.stages
                 .filter { it.stage in AWAKE_STAGES }
                 .fold(Duration.ZERO) { acc, st -> acc.plus(Duration.between(st.startTime, st.endTime)) }
-            sleepByDay[day] = (sleepByDay[day] ?: 0L) + total.minus(awake).toMinutes()
-            target.addSource(WearableDay.CATEGORY_SLEEP, s.metadata.dataOrigin.packageName)
+            val minutes = total.minus(awake).toMinutes().coerceAtLeast(0)
+            sleepByDayAndApp.getOrPut(day) { mutableMapOf() }
+                .merge(s.metadata.dataOrigin.packageName, minutes, Long::plus)
         }
-        sleepByDay.forEach { (day, minutes) -> result[day]?.sleepMinutes = minutes.toInt() }
+        sleepByDayAndApp.forEach { (day, byApp) ->
+            val best = byApp.maxByOrNull { it.value } ?: return@forEach
+            result[day]?.let {
+                it.sleepMinutes = best.value.toInt()
+                it.addSource(WearableDay.CATEGORY_SLEEP, best.key)
+            }
+        }
 
+        // Counts and sources only (no values), to see in logcat what Health Connect delivers
+        Log.i(TAG, "Days with values: rhr=${result.values.count { it.restingHr != null }} " +
+            "hrv=${result.values.count { it.hrvRmssd != null }} " +
+            "sleep=${result.values.count { it.sleepMinutes != null }} of $days")
         val now = System.currentTimeMillis()
         return result.values.onEach { it.syncedAt = now }.toList()
     }
